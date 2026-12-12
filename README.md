@@ -4,7 +4,7 @@ A Claude Code skill that turns any machine into a 3D simulator you can take apar
 
 Ask how something works. Claude builds it as one offline HTML page: the machine runs in the middle, every panel around it reads the real numbers, a button opens the part doing the work, and when nobody touches it the page tours itself.
 
-**Client AI devices (v0.4):** a separate category from the rack examples, sharing this codebase and planned for its own URL, starting with AMD Ryzen AI Halo. See the [concept](CONCEPT-IDEA.md), [specification](SPECIFICATION.md), [approved plan](PLAN.md), and [backlog](BACKLOG.md); the M0 placeholder is in review.
+**Client AI devices (v0.4):** a separate category from the rack examples, sharing this codebase and starting with AMD Ryzen AI Halo at its own `/client/` URL. The M0 placeholder is live; the sourced 3D anatomy and text equivalent are in M1 review. See the [concept](CONCEPT-IDEA.md), [specification](SPECIFICATION.md), [approved plan](PLAN.md), and [backlog](BACKLOG.md).
 
 ## Featured: Lenovo AI rack teardown
 
@@ -61,6 +61,7 @@ node sims/build.mjs v8-live          # teardown-out/dist/v8-live.html
 node sims/build.mjs cessna-live
 node sims/build.mjs strandbeest-live
 node sims/build.mjs lenovo-live      # a Lenovo AI rack, BOM-driven, with risk highlighting
+node sims/build.mjs halo-live        # an AMD Ryzen AI Halo client-device anatomy
 ```
 
 ## What is inside
