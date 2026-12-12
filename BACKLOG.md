@@ -5,7 +5,7 @@
 > Based on the [project-startup-guide backlog template](https://github.com/Ethical-Tech-CoLab/project-startup-guide/blob/main/templates/BACKLOG.md).
 >
 > **Seeded early:** the concept was approved on 2026-12-12, and
-> [SPECIFICATION.md](SPECIFICATION.md) is approved for planning; [PLAN.md](PLAN.md) is
+> [SPECIFICATION.md](SPECIFICATION.md) is approved; [PLAN.md](PLAN.md) is
 > in review. `Now` holds plan review; `Later` parks requested work so it does not
 > expand v0.4. Refs point to [CONCEPT-IDEA.md](CONCEPT-IDEA.md) sections (`C4.2` means
 > section 4.2) or to specification IDs (`FR-xx`, `OQ-xx`). Regroom after the specification
@@ -16,7 +16,7 @@
 | Last groomed | 2026-12-12 |
 | Current milestone | Pre-M0: plan review (v0.4); specification approved 2026-12-12 |
 | Concept | [CONCEPT-IDEA.md](CONCEPT-IDEA.md), v0.4 revision 4, approved |
-| Specification | [SPECIFICATION.md](SPECIFICATION.md), v0.4 review revision 2, approved for planning (PR #4) |
+| Specification | [SPECIFICATION.md](SPECIFICATION.md), v0.4 review revision 2, approved (PR #4) |
 | Plan | [PLAN.md](PLAN.md), v0.4, in review |
 
 ---

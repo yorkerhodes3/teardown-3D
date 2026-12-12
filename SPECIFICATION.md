@@ -9,7 +9,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved for planning by @yorkerhodes3, 2026-12-12 |
+| Status | Approved by @yorkerhodes3, 2026-12-12 |
 | Version | v0.4 (review revision 2) |
 | Concept doc | [CONCEPT-IDEA.md](CONCEPT-IDEA.md), approved 2026-12-12 |
 | Author | @yorkerhodes3, with Copilot drafting assistance |
@@ -488,8 +488,9 @@ may be used as port references, and an additional scan found AMD's labeled user 
 - [ ] Nothing here contradicts the approved `CONCEPT-IDEA.md`
 - [ ] Scope still fits the stated constraints, or the cuts are named
 
-**Verdict:** Approved for planning, with review decisions recorded above.
+**Verdict:** Approved by @yorkerhodes3 on 2026-12-12, with review decisions recorded above.
 
-**Reviewer notes:** The reviewer supplied the three decisions and requested the next
-phase; the checklist remains unchecked where individual checks were not explicitly
-attested. Timebox, performance reference, and PRO 495-specific internals remain open.
+**Reviewer notes:** The reviewer supplied the three decisions, requested planning,
+and subsequently stated "specification approved." The checklist remains unchecked
+where individual checks were not explicitly attested. Timebox, performance reference,
+and PRO 495-specific internals remain open.
