@@ -4,17 +4,19 @@
 > small enough to finish in a sitting, traceable back to the specification.
 > Based on the [project-startup-guide backlog template](https://github.com/Ethical-Tech-CoLab/project-startup-guide/blob/main/templates/BACKLOG.md).
 >
-> **Seeded early:** the concept was approved on 2026-12-12; no `SPECIFICATION.md` or
-> `PLAN.md` exists yet. `Now` holds specification work; `Later` parks requested work so
-> it does not expand v0.4. Refs point to [CONCEPT-IDEA.md](CONCEPT-IDEA.md) sections
-> (`C4.2` means section 4.2) until specification IDs exist. Regroom after the
-> specification and plan are approved.
+> **Seeded early:** the concept was approved on 2026-12-12, and
+> [SPECIFICATION.md](SPECIFICATION.md) is approved for planning; `PLAN.md` does not exist
+> yet. `Now` holds the planning draft; `Later` parks requested work so it does not
+> expand v0.4. Refs point to [CONCEPT-IDEA.md](CONCEPT-IDEA.md) sections (`C4.2` means
+> section 4.2) or to specification IDs (`FR-xx`, `OQ-xx`). Regroom after the specification
+> and plan are approved.
 
 | Field | Value |
 | --- | --- |
 | Last groomed | 2026-12-12 |
-| Current milestone | Pre-M0: specification (v0.4); concept approved 2026-12-12 |
+| Current milestone | Pre-M0: planning (v0.4); specification approved 2026-12-12 |
 | Concept | [CONCEPT-IDEA.md](CONCEPT-IDEA.md), v0.4 revision 4, approved |
+| Specification | [SPECIFICATION.md](SPECIFICATION.md), v0.4 review revision 2, approved for planning (PR #4) |
 
 ---
 
@@ -32,15 +34,15 @@
 
 | ID | Task | Ref | Size | Status | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
-| T-005 | Compare PRO 495 internals with the Max+ 395 teardown | C4.3, C9, C10 | S | todo | Each internal part is listed as confirmed for the PRO 495, carried over from the 395 teardown (labeled), or unknown, with sources and check date; memory chip count and density addressed |
-| T-010 | Draft `SPECIFICATION.md` for the client category and the PRO 495 Halo teardown | C4.1-C4.3, C5 | M | todo | Covers the sign-off decisions (D1-D4), the accepted section 5 criteria, empty and error states, accessibility, source labels, and category separation; opened as a PR for human review |
+| T-011 | Draft `PLAN.md` for the complete specification and open it for human review | US-01 to US-12 | M | todo | Milestones cover all stories without cuts, preserve rack URLs and include a real `/client/` deployment; estimates, dependencies and unresolved decisions are explicit. |
 
 ## ⏭️ Next - after the specification is approved
 
 | ID | Task | Ref | Size | Notes |
 | --- | --- | --- | --- | --- |
-| T-011 | Draft `PLAN.md`, including code sharing with the rack examples and one Pages artifact with separate URLs | C4.1, C4.2 | M | Milestone 0 publishes an empty client page at its URL without changing rack URLs |
 | T-012 | Regroom this backlog from the approved specification and plan | - | S | Replace concept refs with specification IDs; give `Now` items acceptance criteria |
+| T-014 | Check exact port placement against AMD's labeled rear diagram while modeling | OQ-01 | S | AMD's guide confirms rear placement; keep unsupported details illustrative. |
+| T-015 | Recheck for a PRO 495 teardown or memory package details | OQ-03 | S | Deliverable: specification section 7.4 updated, or "Unknown" reconfirmed with a check date |
 
 ## 🧊 Later - ideas, nice-to-haves, out-of-scope-for-now
 
@@ -107,6 +109,9 @@ T-070 to T-074 will block on device access if no suitable hardware is available.
 | T-002 | First configuration chosen: Max+ PRO 495 with 192 GB; AMD pages verified directly | C4.3 | 2026-12-12 | #3 |
 | T-003 | Fidelity chosen: sourced internals from AMD specifications and the Max+ 395 teardown, with PRO 495 gaps labeled | C4.3 | 2026-12-12 | #3 |
 | T-004 | Client URL and name confirmed: `/client/`, "Client AI devices" | C4.2 | 2026-12-12 | #3 |
+| T-005 | PRO 495 internals compared with the Max+ 395 teardown; inventory in specification section 7.4 | C4.3, C9, C10 | 2026-12-12 | #4 |
+| T-010 | Drafted specification for PRO 495 Halo | US-01 to US-12 | 2026-12-12 | #4 |
+| T-013 | Recorded specification review decisions and approval for planning; individual checklist attestations remain open | Spec sign-off | 2026-12-12 | #4 |
 
 ---
 
