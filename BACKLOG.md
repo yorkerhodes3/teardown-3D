@@ -13,7 +13,7 @@
 | --- | --- |
 | Last groomed | 2026-12-12 |
 | Current milestone | Pre-M0: concept review (v0.4) |
-| Concept | [CONCEPT-IDEA.md](CONCEPT-IDEA.md), v0.4 revision 2 |
+| Concept | [CONCEPT-IDEA.md](CONCEPT-IDEA.md), v0.4 revision 3 |
 
 ---
 
@@ -65,19 +65,32 @@ Reopen each source before adopting a specification.
 | T-054 | Research other Ryzen AI Max desktops as Halo-class variants | C4.1 | Examples: [Framework Desktop](https://frame.work/product_specs/framework-desktop-mainboard-amd-ryzen-ai-max-300-series) and [HP Z2 Mini G1a](https://www.hp.com/us-en/workstations/z2-mini-a.html). Same processor family with different enclosures and cooling; repair-oriented designs may offer better public internal references (verify). |
 | T-055 | Classify watch-list and boundary devices | C4.1 | Examples: NVIDIA DGX Station (deskside workstation, possibly closer to racks) and smaller Apple silicon Macs. Verify availability and fit with T-051 before adding. |
 
-### Live model-usage view (C4.4): staged, each stage gated by the one before
+### Feature: model-work flow mockup (C4.4), first iteration: simulated, no physical signal
+
+Shows how model work flows through a client device. The physical signal is codified
+and simulated; nothing reads the user's device. Comes after the static Halo teardown.
 
 | ID | Task | Ref | Why not now |
 | --- | --- | --- | --- |
-| T-060 | Specify the live model-usage view: phases, part roles, states, labels, privacy, and failure handling | C4.4 | Next iteration after the static Halo teardown proves useful |
-| T-061 | Build the illustrative walkthrough on the Halo model and test it with three target users | C4.4, C5 | Gate for T-062 onward: at least two of three explain why memory is active on every generated token and recognize the walkthrough as not measured |
-| T-062 | Define and validate a content-free telemetry trace format | C4.4 | Per-value provenance (measured, derived, unavailable); size limits like the rack BOM import; no prompts, outputs, or identifiers |
-| T-063 | Capture a recorded trace on a real Halo and replay it deterministically | C4.4 | Needs hardware access and a chosen runtime. Candidate sources to verify: amdgpu sysfs counters, AMD XRT `xrt-smi` NPU context counters (as used by the open-source [xdna-top](https://github.com/boxwrench/xdna-top) monitor), and llama.cpp `llama-server --metrics` token counters |
-| T-064 | Prototype a read-only, loopback-bound live adapter for Linux on AMD | C4.4 | Decide delivery: adapter-served page versus public page with browser local-network permission and CORS |
-| T-065 | Measure the observer effect of rendering on the model host versus a second device | C4.4 | Publish viewing guidance on the page |
-| T-066 | Investigate Mac Studio telemetry | C4.4 | Depends on T-052. macOS `powermetrics` reports CPU, GPU, and Neural Engine power but requires administrator rights |
-| T-067 | Investigate GB10-class telemetry | C4.4 | Depends on T-053 |
-| T-068 | Add a recorded-trace tour and film | C4.4 | Uses replay only; live data never feeds the film |
+| T-060 | Specify the model-work flow view: phases, part roles, states, labels, scenarios, and failure handling | C4.4 | Next iteration after the static Halo teardown proves useful |
+| T-061 | Codify a versioned, device-agnostic signal contract with a validator | C4.4 | Phase, per-role activity, flows, and rates, each with provenance (simulated, measured, derived, unavailable); check against documented outputs of candidate telemetry sources before freezing v1 |
+| T-062 | Build a deterministic simulator that emits contract samples from a device profile and a scenario | C4.4 | Profile derived from the device inventory; first-order model (compute-heavy prompt processing, memory-bandwidth-bound token generation); computed at load so `render(t)` stays pure |
+| T-063 | Visualize contract samples on the Halo model through a source interface | C4.4 | The view never imports the simulator; everything is labeled "Simulated - not your device, not a benchmark"; activity uses the accent, never red |
+| T-064 | Prove the live-ready seam with a hand-written fixture source | C4.4, C5 | A contract fixture file drives the same view with no view code changes; invalid samples are rejected with a message |
+| T-065 | Test the mockup with three target users (gate for T-070 onward) | C4.4, C5 | At least two explain why memory is active on every generated token and recognize it as a simulation, not their device |
+| T-066 | Add a simulated tour and film | C4.4 | Deterministic from the simulator; reusable later for recorded traces |
+
+### Later still: physical signal sources on the same contract
+
+Each source emits the T-061 contract, so the T-063 view is reused unchanged.
+
+| ID | Task | Ref | Why not now |
+| --- | --- | --- | --- |
+| T-070 | Capture a content-free recorded trace on a real Halo and add a replay source | C4.4 | Needs hardware access and a chosen runtime. Candidate sources to verify: amdgpu sysfs counters, AMD XRT `xrt-smi` NPU context counters (as used by the open-source [xdna-top](https://github.com/boxwrench/xdna-top) monitor), and llama.cpp `llama-server --metrics` token counters |
+| T-071 | Prototype a read-only, loopback-bound live adapter for Linux on AMD | C4.4 | Decide delivery: adapter-served page versus public page with browser local-network permission and CORS |
+| T-072 | Measure the observer effect of rendering on the model host versus a second device | C4.4 | Publish viewing guidance on the page |
+| T-073 | Investigate Mac Studio telemetry | C4.4 | Depends on T-052. macOS `powermetrics` reports CPU, GPU, and Neural Engine power but requires administrator rights |
+| T-074 | Investigate GB10-class telemetry | C4.4 | Depends on T-053 |
 
 ## ⛔ Blocked
 
@@ -85,7 +98,7 @@ Reopen each source before adopting a specification.
 | --- | --- | --- | --- | --- |
 | - | None yet | - | - | - |
 
-T-063 to T-067 will block on device access if no suitable hardware is available.
+T-070 to T-074 will block on device access if no suitable hardware is available. The mockup (T-060 to T-066) needs no hardware.
 
 ## ✅ Done
 
@@ -108,8 +121,8 @@ T-063 to T-067 will block on device access if no suitable hardware is available.
 | Q-01 | Should the client category use `/client/`, with per-device pages or one page and a device selector? | 2026-12-12 | |
 | Q-02 | Should the master hub take over `/`, moving the rack demo, or live at its own path? | 2026-12-12 | |
 | Q-03 | Is Mac Studio (M5 Ultra) the second device, ahead of GB10 systems? | 2026-12-12 | |
-| Q-04 | Which inference runtimes matter most for the live view? | 2026-12-12 | |
-| Q-05 | Is a device available for recorded traces and live tests, and which one? | 2026-12-12 | |
+| Q-04 | Which inference runtimes should the mockup scenarios represent first, and later the live sources? | 2026-12-12 | |
+| Q-05 | Is a device available for later recorded traces and live tests, and which one? | 2026-12-12 | |
 
 ---
 

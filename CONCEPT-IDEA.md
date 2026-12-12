@@ -7,7 +7,7 @@
 | Field | Value |
 | --- | --- |
 | Status | Draft - awaiting human review |
-| Concept version | v0.4 (revision 2) |
+| Concept version | v0.4 (revision 3) |
 | Author | @yorkerhodes3, with Copilot drafting assistance |
 | Reviewer | @yorkerhodes3 |
 | Created | 2026-12-12 |
@@ -18,8 +18,11 @@
 | Backlog | [BACKLOG.md](BACKLOG.md), seeded with review tasks and later work |
 
 **Revision 2:** client devices are now a separate user-facing category with their own
-URL. A master hub, more devices, and a live model-usage view are on the backlog; the
-live view is designed in section 4.4 but not in initial scope.
+URL. A master hub and more devices are on the backlog.
+
+**Revision 3:** the model-work flow feature (section 4.4, on the backlog) starts as a
+simulated mockup: the physical signal is codified and simulated, not read from a user's
+device. Recorded and live signals plug into the same signal contract later.
 
 ---
 
@@ -27,7 +30,7 @@ live view is designed in section 4.4 but not in initial scope.
 
 Teardown's client AI devices help developers and technical learners take apart a
 desk-sized local-AI computer, starting with AMD Ryzen AI Halo, so they understand what
-is inside and, in a later iteration, can watch which parts do the work when a model runs.
+is inside and, in a later iteration, can see how model work flows through its parts.
 
 ## 2. The problem
 
@@ -53,8 +56,8 @@ teardown, or device telemetry are available yet.
 
 | Audience | What they care about | How they'd find us |
 | --- | --- | --- |
-| Primary: developers choosing or using a desk-sized local-AI computer | What is inside, how processing and shared memory relate, and later what is active while their model runs | The dedicated client devices URL; later the master hub |
-| Secondary: educators and technical presenters | Clear, inspectable explanations with honest source labels; later, a live demonstration of a model running | Shared links and project demonstrations |
+| Primary: developers choosing or using a desk-sized local-AI computer | What is inside, how processing and shared memory relate, and later how model work flows through the parts | The dedicated client devices URL; later the master hub |
+| Secondary: educators and technical presenters | Clear, inspectable explanations with honest source labels; later, a repeatable simulated walkthrough of a model running | Shared links and project demonstrations |
 | Decision-maker: project maintainer | A distinct category that adds no rack concepts to client pages, and no client concepts to rack pages | Concept and backlog review in PR #3 |
 
 ## 4. The idea
@@ -111,17 +114,44 @@ approving exact specifications; choose one configuration and do not merge varian
 No exact dimensions, component counts, internal layout, benchmark, price, or
 availability claim is adopted here. Product specifications do not establish internal geometry.
 
-### 4.4 Next iteration: live model-usage view (designed now, built later)
+### 4.4 Next iteration: model-work flow mockup (simulated first, live later)
 
 **Why.** Teardown's premise is that the machine runs in the middle and a button opens
 the part doing the work. A computer has few visible moving parts; running a model is
 how it runs. This iteration extends the teardown from anatomy (what is inside) to
-operation (what is working now): the same device model, with parts lighting up as a
-model is used. It is described here so the first device is prepared for it, and is
-built later in gated stages (backlog T-060 to T-068) after the static teardown proves useful.
+operation (how model work flows through it).
 
-**What lights up: a role-based flow model.** It applies to every client device, mapped
-to that device's parts.
+**First iteration: a simulation, not a live dashboard.** It explains and shows how
+model work flows through a device. It is not attached to a physical signal and does not
+monitor the user's machine. Instead, the physical signal is codified and simulated, so a
+recorded or live signal can later replace the simulation without redesigning the view.
+The mockup is built after the static teardown proves useful (backlog T-060 to T-066);
+recorded and live sources follow on the same framework (T-070 to T-074).
+
+**How it is built: codify, simulate, show, then swap.**
+
+1. **Codify the signal.** A versioned, device-agnostic signal contract describes samples
+   over time: the current phase, activity for each part role (CPU, GPU, NPU, memory,
+   storage, network, power and cooling), flows between roles, rates such as tokens per
+   second, and the provenance of every value (simulated, measured, derived, or
+   unavailable). Samples are validated, as rack BOM imports are today.
+2. **Simulate it.** A deterministic simulator emits contract-conforming samples from a
+   device profile and a scenario. The profile comes from the device inventory: parts by
+   role, plus published parameters such as memory capacity and bandwidth, or labeled
+   assumptions. The scenario sets model size, prompt and response length, and which
+   accelerator the runtime uses. A first-order model is enough to teach the idea: prompt
+   processing is mostly compute-bound, while each generated token reads roughly the
+   active model weights from memory, so memory bandwidth bounds generation speed. Samples
+   are computed once at load, keeping `render(t)` pure and the tour and film reproducible.
+3. **Show it.** The view reads samples only through a source interface and never imports
+   the simulator. Everything simulated is labeled "Simulated - not your device, not a
+   benchmark".
+4. **Swap sources later.** A recorded trace or a live adapter becomes another source that
+   emits the same contract; the view and parts mapping stay unchanged. The first
+   iteration proves this seam by driving the view from a hand-written fixture file.
+
+**What the simulation shows: the codified flow model.** It applies to every client
+device, mapped to that device's parts.
 
 | Phase | What happens | Parts expected to be active | Flow shown |
 | --- | --- | --- | --- |
@@ -132,35 +162,26 @@ to that device's parts.
 | Token generation | One token per step; each step reads model weights from memory, so speed is often limited by memory bandwidth | Memory, GPU and/or NPU, CPU | Memory and compute, pulsing per token |
 | Response out | Text is streamed back | CPU, network or display | CPU to port |
 
-This table is a hypothesis to verify with measurements on each device. The inference
-runtime and its settings decide which accelerator does the work, so the view must never
-assume NPU or GPU activity. It shows what is measured, or what the runtime declares.
-
-**Three signal sources, always labeled.**
-
-1. **Illustrative walkthrough:** scripted phases with representative timing, labeled
-   "Illustrative - not measured". It is deterministic, so it fits teardown's pure
-   `render(t)` tour and film capture, and it is the cheapest test of learning value.
-2. **Recorded trace replay:** a captured, content-free telemetry trace from a real
-   device, replayed deterministically and labeled with device, runtime, model, and
-   capture date. It can be filmed.
-3. **Live:** a small read-only adapter on the model host streams normalized samples to
-   the page, labeled "Live" with its sample rate. Live data never feeds the recorded film.
+The simulator implements this table as a hypothesis. When recorded or live sources
+arrive, compare them with it and correct the model. The runtime and its settings decide
+which accelerator does the work, so each scenario states that choice explicitly, and the
+view never shows NPU or GPU activity that its source did not report.
 
 **Visual rules.**
 
 - Activity uses the page accent and its intensity, never red. Red stays reserved for
   risk, as in `SKILL.md`.
-- Each part has an explicit state: active (scaled to the measured value), idle,
-  occupied (memory capacity), unavailable (no metric on this device or runtime), or
-  stale (no fresh data). Unavailable must never look idle.
-- Measured values, derived values (such as a phase inferred from token counters), and
-  illustrations look different. Flow speed encodes a rate only when that rate is measured.
+- Each part has an explicit state: active (scaled to the value), idle, occupied (memory
+  capacity), unavailable (no value from this source), or stale (no fresh data, live
+  sources only). Unavailable must never look idle.
+- The source is always visible: simulated, recorded, or live. Measured and derived values
+  look different, and flow speed encodes a rate only when the source provides one.
 - On integrated designs, CPU, GPU, and NPU share a package, so activity appears on a
   labeled role map over the package, not an invented die floorplan.
 - Readouts are text as well as color, and motion can be reduced.
 
-**Constraints the design must respect.**
+**Constraints for later recorded and live sources.** The simulation uses no user or
+device data; these apply when physical signals are added.
 
 - **Privacy:** aggregate counters only. No prompts, outputs, file names, process
   arguments, or user identifiers, and nothing leaves the host by default.
@@ -173,15 +194,16 @@ assume NPU or GPU activity. It shows what is measured, or what the runtime decla
 - **Observer effect:** rendering 3D on the same integrated GPU that runs the model
   competes for GPU time and memory bandwidth, distorting both. Prefer viewing from a
   second device or a low-power tier, and say so on the page.
-- **Portability:** each device declares the signals it supports. Halo, Mac Studio, and
-  GB10-class systems expose different counters and require different permissions.
-- **Failure:** without an adapter, fall back to the labeled illustration. Old data shows
-  as stale. A mismatched device or format is rejected with a message rather than
-  lighting the wrong parts.
+- **Portability:** each device profile declares the roles and signals it supports. Halo,
+  Mac Studio, and GB10-class systems expose different counters and permissions.
+- **Failure:** if a physical source is absent or fails, fall back to the labeled
+  simulation. Old data shows as stale. A mismatched device or format is rejected with a
+  message rather than lighting the wrong parts.
 
 **Prepared now, without building it:** the Halo inventory names parts by role (CPU,
 GPU, NPU, memory, storage, network, power and cooling) and keeps the connections between
-them, so flows can be drawn later. Nothing else from this iteration is in v0.4 scope.
+them, so the same inventory can later feed both the teardown and the simulator's device
+profile. Nothing else from this iteration is in v0.4 scope.
 
 ### A day in the life (happy path)
 
@@ -191,9 +213,10 @@ them, so flows can be drawn later. Nothing else from this iteration is in v0.4 s
    connections, and read what each does and which details are source-supported.
 3. They return to the assembled view or let the tour resume, able to explain shared
    memory and the role of each processing block.
-4. In the later iteration, they start a model on their own device, open the page on a
-   second screen, and watch memory and compute light up through prompt processing and
-   token generation, with tokens per second beside them.
+4. In the later mockup iteration, they choose a scenario and watch a simulated request
+   flow through the Halo: storage to memory as the model loads, compute during prompt
+   processing, and memory and compute pulsing with each generated token. The page labels
+   it a simulation, not their device. Live signals come later, on the same framework.
 
 If internal references remain unavailable, the experience says so and uses a clearly
 labeled conceptual cutaway rather than inventing a service-ready teardown.
@@ -208,17 +231,21 @@ These are proposed targets for human approval, not results already achieved.
 | Useful navigation | Observe the same users opening the device, inspecting storage, and restoring the assembled view | All three finish without facilitator help within three minutes each | First prototype review |
 | Evidence honesty | Audit displayed factual claims and illustrated internals | Every claim has a source or an explicit illustrative or unknown label; no unsupported removability claims | Before publishing the Halo page |
 | Category separation | Check the client URL and both rack URLs; run the existing rack tests | Client page shows no rack controls; rack pages and URLs unchanged; existing tests pass | Before merging implementation |
-| Live-view concept test | Show the illustrative walkthrough (T-061) to three target users | At least two explain why memory is active on every generated token and recognize the walkthrough as not measured | Before building trace replay or live mode |
+| Model-work mockup test | Show the simulated flow (T-065) to three target users | At least two explain why memory is active on every generated token and recognize it as a simulation, not their device | Before adding recorded or live sources |
+| Live-ready signal seam | Drive the view from a hand-written fixture file through the source interface (T-064) | The fixture renders with no view code changes, and invalid samples are rejected with a message | Before closing the mockup iteration |
 
 ## 6. Explicitly out of scope (for now)
 
 - Not building hardware, purchasing a device, or physically disassembling one.
 - Not producing vendor CAD, a repair manual, a certified BOM, or safe removal steps.
 - Not running models, collecting benchmarks, or estimating token rates in the initial
-  Halo scope. The live model-usage view is a later, gated backlog iteration, and even
-  then it shows activity, not benchmark results.
-- Not simulating electrical behavior, airflow, thermals, or power draw; animation
-  must not masquerade as measurement.
+  Halo scope. The model-work flow mockup is a later backlog iteration; it simulates a
+  codified signal, labels it as a simulation, and presents no benchmark results.
+- Not reading signals from a user's physical device in the mockup. Recorded and live
+  sources come after it, on the same signal contract (T-070 to T-074).
+- Not modeling electrical behavior, airflow, thermals, or power draw as physics. Any
+  power or cooling activity in the mockup is a labeled first-order signal, and
+  animation must not masquerade as measurement.
 - Not adding the master hub, cross-category links, additional devices, or device
   comparisons initially (backlog T-050 to T-055).
 - Not adding rack features to client pages, nor changing rack pages, presets, or URLs.
@@ -232,12 +259,14 @@ These are proposed targets for human approval, not results already achieved.
 - **Money:** no hardware purchase, paid assets, or paid services are authorized.
   Recorded traces and live mode need access to a real device, a dependency to resolve later.
 - **Skills:** the repository already demonstrates procedural geometry, inspection, and
-  tours. Compact-device geometry, source research, and per-platform telemetry are new work.
+  tours. Compact-device geometry, source research, signal simulation, and later
+  per-platform telemetry are new work.
 - **Accuracy and rights:** prefer manufacturer documentation and permitted reference
   material. Do not copy proprietary CAD or assume permission to redistribute product
   imagery. Keep trademark and non-affiliation disclaimers.
 - **Privacy and access:** the teardown page needs no accounts, telemetry, or user data.
-  The later live view reads content-free local counters only. Keyboard and small-screen
+  The simulated mockup uses no user or device data; later live sources read
+  content-free local counters only. Keyboard and small-screen
   use matter; detailed accessibility criteria belong in the specification.
 - **Maintenance:** record each device's configuration, sources, and check dates before
   implementation. Keep each published page small enough for link previews, per `SKILL.md`.
@@ -250,7 +279,8 @@ These are proposed targets for human approval, not results already achieved.
 | A static annotated diagram | Cheaper fallback if interaction does not improve understanding; test before committing |
 | Add Halo to the rack dashboard as a preset or rebrand | Mixes categories for users and misrepresents a compact integrated device as a rack server |
 | Start a separate repository | Duplicates the shared codebase; separate URLs already separate the categories |
-| Existing monitors or dashboards for the live view | Show numbers, not where in the machine the work happens; useful as telemetry sources |
+| Build a live dashboard of the user's device first | Needs hardware access and ties the design to one platform's telemetry; a codified, simulated signal teaches first and keeps sources swappable |
+| Existing monitors or dashboards | Show numbers, not where in the machine the work happens; candidate sources for later live signals |
 | An exact physical digital twin | Internal references, permissions, and validation are not established |
 
 ## 9. Open questions
@@ -267,9 +297,12 @@ These are proposed targets for human approval, not results already achieved.
 - [ ] Is `/client/` the right URL and category name, and should each device have its own
   page or share one page with a device selector?
 - [ ] Where does the master hub live, and how are existing rack links preserved? (T-050)
+- [ ] Which scenario parameters should the simulator expose first, and should the mockup
+  show absolute simulated rates or only relative activity? (T-060)
 - [ ] Which runtime and device should the first recorded trace use, and is hardware
-  access available? (T-063)
-- [ ] Can NPU and GPU activity actually be observed on the chosen runtime at a useful rate?
+  access available? (T-070)
+- [ ] Can NPU and GPU activity actually be observed on the chosen runtime at a useful
+  rate when live sources are added?
 
 ## 10. Assumptions
 
@@ -277,10 +310,17 @@ These are proposed targets for human approval, not results already achieved.
   honestly. If false, reduce fidelity or stop at exterior and architecture explanation.
 - **High risk:** users learn more from interaction than from a static diagram. If the
   first user review finds no benefit, prefer the simpler artifact.
-- **High risk (live iteration):** per-part activity can be measured or credibly derived
-  at a useful rate without invasive tooling. If false, keep recorded traces or illustration only.
-- **Medium risk:** viewers can tell measured, derived, and illustrative states apart.
-  Test this in T-061 before building further.
+- **Medium risk (mockup):** a first-order simulation teaches the right intuition without
+  misleading. If users read simulated numbers as device performance, show relative
+  activity instead of absolute rates. Test this in T-065 before building further.
+- **Medium risk (mockup):** a signal contract designed before any physical data will fit
+  real telemetry. Check it against the documented outputs of candidate telemetry sources
+  before freezing v1, and allow unavailable values from the start.
+- **High risk (later live sources):** per-part activity can be measured or credibly
+  derived at a useful rate without invasive tooling. If false, keep the simulation and
+  recorded traces only.
+- **Medium risk:** viewers can tell simulated, measured, and derived values apart.
+  Test this in T-065.
 - **Medium risk:** the shared runtime and conventions fit a compact desktop; rack
   geometry, inventory format, and UI are not assumed reusable.
 - **Low risk:** a separate URL is enough navigation until the master hub exists.
