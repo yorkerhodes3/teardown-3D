@@ -5,8 +5,8 @@
 > Based on the [project-startup-guide backlog template](https://github.com/Ethical-Tech-CoLab/project-startup-guide/blob/main/templates/BACKLOG.md).
 >
 > **Seeded early:** the concept was approved on 2026-12-12, and
-> [SPECIFICATION.md](SPECIFICATION.md) is approved for planning; `PLAN.md` does not exist
-> yet. `Now` holds the planning draft; `Later` parks requested work so it does not
+> [SPECIFICATION.md](SPECIFICATION.md) and [PLAN.md](PLAN.md) are approved.
+> `Now` holds M0 walking-skeleton work; `Later` parks requested work so it does not
 > expand v0.4. Refs point to [CONCEPT-IDEA.md](CONCEPT-IDEA.md) sections (`C4.2` means
 > section 4.2) or to specification IDs (`FR-xx`, `OQ-xx`). Regroom after the specification
 > and plan are approved.
@@ -14,9 +14,10 @@
 | Field | Value |
 | --- | --- |
 | Last groomed | 2026-12-12 |
-| Current milestone | Pre-M0: planning (v0.4); specification approved 2026-12-12 |
+| Current milestone | M0: deployment skeleton (v0.4); plan approved 2026-12-12 |
 | Concept | [CONCEPT-IDEA.md](CONCEPT-IDEA.md), v0.4 revision 4, approved |
-| Specification | [SPECIFICATION.md](SPECIFICATION.md), v0.4 review revision 2, approved for planning (PR #4) |
+| Specification | [SPECIFICATION.md](SPECIFICATION.md), v0.4 review revision 2, approved (PR #4) |
+| Plan | [PLAN.md](PLAN.md), v0.4, approved (PR #5) |
 
 ---
 
@@ -34,13 +35,13 @@
 
 | ID | Task | Ref | Size | Status | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
-| T-011 | Draft `PLAN.md` for the complete specification and open it for human review | US-01 to US-12 | M | todo | Milestones cover all stories without cuts, preserve rack URLs and include a real `/client/` deployment; estimates, dependencies and unresolved decisions are explicit. |
+| T-016 | Add an explicitly incomplete client placeholder at `/client/` | US-01, US-07 | S | todo | The page identifies the upcoming Halo client-device experience as a placeholder, contains no rack controls or links, and is readable without JavaScript. |
+| T-017 | Publish the client placeholder alongside the rack pages | US-07 | S | todo | One Pages artifact serves `/client/` and `/client`, `/` and `/lenovo-live.html` continue to serve the existing rack page, and the workflow is triggered by client source changes. |
 
-## ⏭️ Next - after the specification is approved
+## ⏭️ Next - after M0
 
 | ID | Task | Ref | Size | Notes |
 | --- | --- | --- | --- | --- |
-| T-012 | Regroom this backlog from the approved specification and plan | - | S | Replace concept refs with specification IDs; give `Now` items acceptance criteria |
 | T-014 | Check exact port placement against AMD's labeled rear diagram while modeling | OQ-01 | S | AMD's guide confirms rear placement; keep unsupported details illustrative. |
 | T-015 | Recheck for a PRO 495 teardown or memory package details | OQ-03 | S | Deliverable: specification section 7.4 updated, or "Unknown" reconfirmed with a check date |
 
@@ -111,7 +112,9 @@ T-070 to T-074 will block on device access if no suitable hardware is available.
 | T-004 | Client URL and name confirmed: `/client/`, "Client AI devices" | C4.2 | 2026-12-12 | #3 |
 | T-005 | PRO 495 internals compared with the Max+ 395 teardown; inventory in specification section 7.4 | C4.3, C9, C10 | 2026-12-12 | #4 |
 | T-010 | Drafted specification for PRO 495 Halo | US-01 to US-12 | 2026-12-12 | #4 |
-| T-013 | Recorded specification review decisions and approval for planning; individual checklist attestations remain open | Spec sign-off | 2026-12-12 | #4 |
+| T-011 | Plan reviewed and approved; schedule and hardware inputs remain explicitly open | US-01 to US-12 | 2026-12-12 | #5 |
+| T-012 | Regroomed backlog from the approved specification and plan; added M0 acceptance criteria | - | 2026-12-12 | #5 |
+| T-013 | Recorded specification review decisions and approval; individual checklist attestations remain open | Spec sign-off | 2026-12-12 | #4 |
 
 ---
 
