@@ -1,0 +1,204 @@
+# PLAN: Client AI devices - AMD Ryzen AI Halo
+
+> **Purpose:** decide how and in what order to build the approved specification.
+> The [backlog](BACKLOG.md) holds granular work; this plan holds the architecture,
+> milestones, dependencies, and risks. Based on the
+> [project-startup-guide plan template](https://github.com/Ethical-Tech-CoLab/project-startup-guide/blob/main/templates/PLAN.md).
+
+| Field | Value |
+| --- | --- |
+| Status | In review - not authorized for implementation |
+| Specification | [v0.4 review revision 2](SPECIFICATION.md) |
+| Author | GitHub Copilot |
+| Reviewer | @yorkerhodes3 |
+| Last updated | 2026-12-12 |
+
+## 1. Approach
+
+Build a separate, static client-device experience using the existing Three.js build
+and genuinely reusable kit, not the Lenovo rack interface or hardware model. First
+prove that a client page and the existing rack pages can coexist in one Pages
+deployment. Then build the sourced Halo anatomy and accessible text equivalent from
+one validated data definition, followed by interaction and release verification.
+All 12 stories are required. The model-work flow simulation, physical telemetry,
+other devices, and common hub remain later backlog work, not part of this release.
+
+## 2. Technical decisions
+
+| ID | Decision | Choice and reason | Alternative |
+| --- | --- | --- | --- |
+| D-01 | Hosting | Existing GitHub Pages workflow, one artifact containing both categories; preserves existing URLs. | Separate deployments could overwrite one another. |
+| D-02 | Implementation | JavaScript, Three.js and esbuild already used by the repo; reuse suitable `sims/kit` utilities after checking their behavior. | A new framework adds dependencies and does not guarantee accessibility. |
+| D-03 | Data | One local, validated Halo definition supplies stages, parts, facts, connections, sources and tour steps to both views. No runtime database or telemetry. | Duplicated view content could drift; a remote API violates the static/offline requirement. |
+| D-04 | Trust | AMD PRO 495 facts take precedence; 395-derived internal details and illustrative geometry retain explicit labels. Check the AMD guide diagram before placing ports. | Treating a 395 teardown as confirmed PRO 495 geometry would mislead. |
+| D-05 | Accessibility | Semantic HTML controls and a complete data-driven text view are peers of the canvas; use text fallback when WebGL 2 fails. | Canvas-only controls cannot satisfy equivalent keyboard and screen-reader access. |
+| D-06 | Tests | Node tests for data validation and Playwright/browser checks for behavior and deployment, supplemented by manual accessibility, visual and performance checks. | Automated checks alone cannot verify source fidelity or all accessibility needs. |
+| D-07 | Later signals | Keep stable part IDs and explicit roles/connections in the data, but do not build a simulator or live adapter in this release. | Building the future signal contract now would preempt the separate design in T-060-T-064. |
+| D-08 | Scope | Deliver all stories, including isolate, idle tour, sharing and fan animation; extend or replan rather than cut. | A cut order contradicts the review decision. |
+
+## 3. Architecture
+
+```text
+Git: Halo data + source references --> validator --> build (fails on invalid data)
+                                  --> text view + semantic controls
+                                  --> 3D geometry / stage / selection / tour
+                                       |
+Pages artifact: / + /lenovo-live.html   |   /client/index.html
+               existing rack page      |   separate self-contained client page
+```
+
+The client views consume the same validated definitions; data-driven IDs connect a
+selected part to its stage, panel and 3D object. The client entry does not import the
+rack dashboard, risk input, BOM editor, or rack geometry. A build-time validation
+failure blocks publication, with the offending item and field identified; stale
+sources warn, and must be rechecked before release. No browser storage, analytics,
+telemetry or third-party requests are introduced. Sources are outbound links, not
+copied photos or text.
+
+## 4. Repository layout
+
+Proposed names, subject to adjustment during implementation without changing the
+boundaries above:
+
+```text
+sims/
+  kit/                  # existing shared infrastructure, reused selectively
+  lenovo-*/             # existing rack, no client-specific modifications required
+  halo-live/main.js     # separate client entry and client controls
+  halo-shared/          # data, validator, geometry, views and focused tests
+sims/build.mjs          # builds self-contained pages
+.github/workflows/pages.yml  # one artifact for rack and client
+README.md               # local build, data and source update instructions
+```
+
+The current builder emits `teardown-out/dist/<name>.html` with an entry-name title
+and an empty `#app`. Extend its output or entry configuration to provide the
+client-specific metadata and no-JavaScript fallback required by FR-02 and FR-26.
+Do not add external model assets or runtime requests to bypass the static-page
+requirements. Stage the generated Halo HTML as `_site/client/index.html`; retain
+both existing rack copies. Verify `/client` redirect behavior on actual Pages.
+
+## 5. Milestones
+
+Dates are intentionally unset until availability is agreed. M0 is an explicitly
+incomplete walking skeleton, not a claim that the v0.4 release is ready.
+
+| ID | Demonstrable outcome | Specification coverage |
+| --- | --- | --- |
+| M0 - deployment skeleton | A clearly marked placeholder is reachable at `/client/`; `/client` resolves too, and both existing rack URLs still work from the same deployed artifact. No cross-category links or rack controls on the client. | US-07; FR-01, FR-04-FR-06 |
+| M1 - sourced anatomy | Show the PRO 495 identity and disclaimer, seven stages through package roles, and selectable parts and connections. Show the complete text equivalent from the same data, provenance, sources and the stages 3-6 notice. Compare port placement against AMD's guide and label unconfirmed geometry honestly. | US-01-US-06, US-08; FR-02-FR-03, FR-07-FR-26, FR-31-FR-33 |
+| M2 - complete interaction | Demonstrate camera views, orbit/zoom, labels, isolate, idle tour and handoff, deep links including invalid/copy-failure cases, and opt-in animation-only fans. Reduced motion and keyboard/text paths still work. | US-09-US-12; FR-27-FR-30, FR-24 |
+| M3 - release candidate | Demonstrate the full phone and desktop experience, no-WebGL and no-JS fallbacks, source freshness and data failures, size/performance, privacy and cross-browser/accessibility checks; address failures and document updates. | All US-01-US-12 and specification sections 8-11 |
+| M4 - v0.4 release | After review, merge and deploy both categories; show the unchanged rack at both old URLs and the complete client page at its own URL. An unfamiliar person completes the happy path. | All stories and definition of done |
+
+M1 may use incremental internal PRs, but its outcome requires the complete data,
+validation and text equivalent rather than a 3D-only demonstration.
+
+## 6. Sequence and dependencies
+
+`Plan review -> backlog grooming -> M0 -> M1 -> M2 -> M3 -> M4`.
+
+- M0 depends on Pages workflow access and a joint artifact; verify the current
+  rack experience and tests before and after the change.
+- M1 depends on the reviewed device inventory and diagram inspection (T-014).
+  Recheck PRO 495-specific internals (T-015); if evidence is still unavailable,
+  preserve the 395-derived/unknown labels rather than inventing details.
+- M2 depends on stable stage/part IDs and a working selection model from M1.
+- M3 depends on a maintainer-nominated integrated-graphics reference laptop
+  (OQ-02), access to the browser/device matrix, source rechecks within 30 days,
+  and an unfamiliar tester. Record any unavailable environment as a release
+  blocker, not a pass.
+- M4 depends on the review and successful M3 evidence. The timebox and weekly
+  availability (OQ-04) are needed before committing calendar dates.
+
+## 7. Environments and deployment
+
+| Environment | Location | Source / purpose |
+| --- | --- | --- |
+| Local | Local static server using the built artifact | Develop and check the same directory layout; also check self-contained output offline. |
+| Production | `https://yorkerhodes3.github.io/teardown-3D/client/` | GitHub Actions on `main`; existing `/` and `/lenovo-live.html` remain the rack. |
+
+Implementation changes go through PR review and merge to `main`. Extend workflow
+path filters for all client inputs and tests, build both pages, validate the client
+data, run relevant rack and client tests, assemble one artifact, and deploy it with
+the existing Pages action. Confirm all three URLs after deployment. Manual workflow
+dispatch remains available; it publishes the complete artifact, not one category
+independently. The current workflow only publishes Lenovo: it must change in M0.
+
+## 8. Quality bar
+
+- **Ready:** each implementation task has requirement references, acceptance
+  criteria, sources where applicable, and dependencies identified.
+- **Per task:** test behavior, review AI-generated changes line by line, and merge
+  via PR. A release item is done only when its deployed behavior is verified.
+- **Data:** test every invalid-reference, duplicate-ID, provenance, derivation,
+  missing-stage/fact, and stale-source case in FR-32, plus roles and connection
+  endpoints in FR-33. Verify a data edit reaches both views.
+- **Behavior:** test the seven stages, selection, text equivalence, source labels,
+  navigation boundaries, phone targets, reduced motion, fallback, tour interruption
+  and resumption, links, fans, and rejected rack-risk inputs against FR-01-FR-33.
+  Run existing rack tests and check both deployed rack URLs.
+- **Manual review:** compare each stage against permitted source references and
+  inspect labels and geometry; exercise keyboard, screen reader and 360 px layouts
+  against WCAG 2.1 AA, with current and previous desktop Chrome, Edge, Firefox and
+  Safari plus iOS Safari and Android Chrome. Record versions and results.
+- **Performance and privacy:** measure the actual published HTML byte size (at most
+  1 MB), load time at 10 Mbit/s (assembled device within 3 s), and median orbit
+  frame rate (at least 30 fps) on the named integrated-GPU laptop. Record hardware,
+  method and results. Inspect network activity for no requests after load except
+  followed source links and no trackers; check no secrets, cookies or storage.
+- **Release:** meet every checkbox in specification section 11, including rechecking
+  sources within 30 days and an unaided newcomer completing the happy path.
+
+## 9. Risks
+
+| Risk | Likelihood / impact | Mitigation | Trigger |
+| --- | --- | --- | --- |
+| PRO 495 internals not publicly documented | High / high | Keep 395-derived and illustrative labels; recheck sources. | Before modeling and release. |
+| Source diagram or attribution misread | Medium / high | Inspect the actual AMD diagram, compare geometry, and label unsupported details. | Stage 0 review. |
+| Client deploy overwrites rack or changes behavior | Medium / high | One artifact, existing rack tests, and checks at both old URLs. | Every deployment. |
+| Performance or 1 MB budget missed | Medium / high | Measure early on agreed hardware; simplify rendering or optimize within requirements. | M1 and M3 measurements. |
+| Accessibility or browser/device coverage incomplete | Medium / high | Test text and keyboard paths early; record actual environments and fix defects. | M1 and M3 reviews. |
+| Timebox or test hardware unavailable | High / high | Agree capacity and identify hardware; reschedule rather than cut. | Plan review, before dates or release are promised. |
+| Scope expands into live signals or another device | Medium / medium | Keep those items in Later and require a separate approved iteration. | New request during implementation. |
+
+## 10. Rough effort and schedule
+
+Order-of-magnitude working estimates, not commitments or measured velocity; they
+include implementation and verification for each milestone and exclude unplanned
+external waiting. Apply the template's 1.5x buffer to the full range.
+
+| Milestone | Initial effort | With 1.5x buffer | Calendar |
+| --- | --- | --- | --- |
+| M0 | 8-12 h | 12-18 h | TBD |
+| M1 | 24-36 h | 36-54 h | TBD |
+| M2 | 24-36 h | 36-54 h | TBD |
+| M3 | 18-28 h | 27-42 h | TBD |
+| M4 | 16-24 h | 24-36 h | TBD |
+| **Total** | **90-136 h** | **135-204 h** | **TBD** |
+
+These are provisional, especially the cross-browser, accessibility and performance
+work. Weekly capacity, start date, reference device and tester availability are not
+known, so schedule feasibility cannot yet be assessed. Re-estimate when these are
+known and milestone evidence is available.
+
+## 11. If time runs out
+
+Do not cut or silently defer any of the 12 stories. Re-estimate and extend the
+schedule, stage internal milestones without representing them as the completed
+release, and bring any proposed change to the reviewer. Deferred mockup, live
+signals and other devices were already outside this release; moving them into it
+would require a separate scope decision.
+
+## Reviewer sign-off
+
+- [ ] Milestones are demonstrable and cover every Must story without cuts.
+- [ ] Technical choices, architecture and category separation are appropriate.
+- [ ] Dependencies, source verification and release blockers are understood.
+- [ ] The integrated-GPU reference and test environments are available.
+- [ ] Capacity and dates make the buffered estimate plausible, or remain explicitly unresolved.
+- [ ] Risks, quality checks and no-cuts response are acceptable.
+
+**Verdict:** Pending human review.
+
+**Reviewer notes:** None recorded.
