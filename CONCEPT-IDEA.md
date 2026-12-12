@@ -6,15 +6,15 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Draft - awaiting human review |
-| Concept version | v0.4 (revision 3) |
+| Status | Approved 2026-12-12 by @yorkerhodes3; next stage: `SPECIFICATION.md` |
+| Concept version | v0.4 (revision 4: sign-off recorded) |
 | Author | @yorkerhodes3, with Copilot drafting assistance |
 | Reviewer | @yorkerhodes3 |
 | Created | 2026-12-12 |
 | Last updated | 2026-12-12 |
 | Repository / codename | `teardown-3D` / `teardown` |
 | Category | Client AI devices: separate from the rack examples for users; shares only the codebase |
-| First device | [AMD Ryzen AI Halo](https://www.amd.com/en/products/processors/desktops/ryzen/ryzen-ai-halo.html) |
+| First device | [AMD Ryzen AI Halo](https://www.amd.com/en/products/processors/desktops/ryzen/ryzen-ai-halo.html) with [Ryzen AI Max+ PRO 495 and 192 GB](https://www.amd.com/en/products/processors/desktops/ryzen/ryzen-ai-halo/ryzen-ai-max-plus-pro-495.html) |
 | Backlog | [BACKLOG.md](BACKLOG.md), seeded with review tasks and later work |
 
 **Revision 2:** client devices are now a separate user-facing category with their own
@@ -23,6 +23,9 @@ URL. A master hub and more devices are on the backlog.
 **Revision 3:** the model-work flow feature (section 4.4, on the backlog) starts as a
 simulated mockup: the physical signal is codified and simulated, not read from a user's
 device. Recorded and live signals plug into the same signal contract later.
+
+**Revision 4:** human sign-off recorded with six decisions; see
+[Reviewer sign-off](#reviewer-sign-off). AMD sources were verified directly.
 
 ---
 
@@ -83,8 +86,11 @@ planning decision; rack behavior and published rack URLs must not change as a si
 | Page | URL | Status |
 | --- | --- | --- |
 | Rack examples | `https://yorkerhodes3.github.io/teardown-3D/` and `/lenovo-live.html` | Live; unchanged |
-| Client AI devices, including their interaction panel | Proposed: `https://yorkerhodes3.github.io/teardown-3D/client/`, with Halo as the first device | Proposed; not built |
+| Client AI devices, including their interaction panel | `https://yorkerhodes3.github.io/teardown-3D/client/`, with Halo as the only device for now | Decided at sign-off; not built |
 | Master hub above both categories | One common URL; location decided in backlog item T-050 | Backlog |
+
+When a second device is added, decide whether each device gets its own path under
+`/client/` or `/client/` gains a device selector.
 
 The current Pages workflow publishes one site artifact containing the Lenovo page, and
 each Pages deployment replaces the whole site. Adding the client URL therefore means
@@ -97,6 +103,9 @@ The client page shows the assembled device, staged exploded views, selectable pa
 explanatory panels, and an idle tour that yields to interaction: teardown's standard
 pattern, applied to a compact desktop.
 
+**Learning goal (decided at sign-off):** hardware anatomy first, with shared-memory AI
+architecture explained in the part panels.
+
 Explain CPU, integrated GPU, NPU, and shared memory as related functions without
 implying that each is a removable card or module. Show enclosure, board, storage,
 cooling, power, and ports only to the level supported by references; label conceptual
@@ -104,15 +113,38 @@ placement or geometry as illustrative. An explanatory separation is not a physic
 disassembly instruction. Rack geometry, rack inventory format, and rack UI are not
 assumed to fit this device.
 
-**Source boundary, checked 2026-12-12:** direct retrieval of AMD's site failed in the
-drafting environment. Search-indexed excerpts of the linked official page describe a
-local-AI developer platform with integrated processing and unified memory, and indicate
-more than one processor and memory configuration. An
-[official Ryzen AI Max+ 395 configuration page](https://www.amd.com/en/products/processors/desktops/ryzen/ryzen-ai-halo/ryzen-ai-max-plus-395.html)
-is a candidate reference, not a selected configuration. Reopen AMD's pages before
-approving exact specifications; choose one configuration and do not merge variants.
-No exact dimensions, component counts, internal layout, benchmark, price, or
-availability claim is adopted here. Product specifications do not establish internal geometry.
+**Selected configuration (decided at sign-off):** Halo with the Ryzen AI Max+ PRO 495.
+Verified directly on [AMD's configuration page](https://www.amd.com/en/products/processors/desktops/ryzen/ryzen-ai-halo/ryzen-ai-max-plus-pro-495.html)
+on 2026-12-12:
+
+| Item | AMD specification |
+| --- | --- |
+| CPU | 16 cores, 32 threads, Zen 5 |
+| GPU | Radeon 8065S integrated graphics, 40 CUs, RDNA 3.5 |
+| NPU | XDNA 2 |
+| Memory | 192 GB LPDDR5x, 8533 MT/s, 273 GB/s |
+| Storage | 2 TB M.2 SSD (self-encrypting) |
+| Ports and wireless | 3x USB-C, 1x USB-C power input, 1x 10 Gb Ethernet, 1x HDMI 2.1b, Wi-Fi 7, Bluetooth 5.4 |
+| Power and size | 120 W TDP; 150 x 150 x 45.4 mm; under 1.2 kg; CR2032 coin cell |
+| Software | Linux or Windows 11 |
+
+AMD's [Halo overview](https://www.amd.com/en/products/processors/desktops/ryzen/ryzen-ai-halo.html)
+also lists a Max+ 395 configuration with 128 GB. Do not merge the two variants.
+
+**Internal reference (decided at sign-off):** model sourced internals from AMD's
+specifications plus TechPowerUp's
+[teardown of the Max+ 395 Halo](https://www.techpowerup.com/review/amd-ryzen-ai-max-395-strix-halo-mini-pc/3.html)
+(published 2026-10-19). It documents magnetic feet and four screws over a metal cover;
+an M.2 NVMe SSD behind the cover; a board assembly with connectors below and a two-fan
+cooling assembly above; and a processor package with a large central die (graphics, NPU,
+memory controller) beside two CPU dies, surrounded by eight memory chips. AMD lists the
+same chassis, ports, and TDP for both configurations, but the PRO 495's internals are
+unverified. Label carried-over details as "from the Max+ 395 teardown", especially memory
+chip count and density, since 192 GB differs from 128 GB. Build our own geometry from these
+references; do not copy their photos or text.
+
+TechPowerUp's reviewer reports that steps beyond SSD access involve glue and hidden screws
+and leave visible signs. The page must not present those steps as user guidance.
 
 ### 4.4 Next iteration: model-work flow mockup (simulated first, live later)
 
@@ -177,7 +209,9 @@ view never shows NPU or GPU activity that its source did not report.
 - The source is always visible: simulated, recorded, or live. Measured and derived values
   look different, and flow speed encodes a rate only when the source provides one.
 - On integrated designs, CPU, GPU, and NPU share a package, so activity appears on a
-  labeled role map over the package, not an invented die floorplan.
+  labeled role map over the package, not an invented die floorplan. A published die-level
+  arrangement, such as the Max+ 395 teardown's central die and two CPU dies, may be used
+  with its source label.
 - Readouts are text as well as color, and motion can be reduced.
 
 **Constraints for later recorded and live sources.** The simulation uses no user or
@@ -285,29 +319,38 @@ These are proposed targets for human approval, not results already achieved.
 
 ## 9. Open questions
 
-- [ ] Which exact Halo configuration is the first subject? Recheck AMD's pages and choose one.
-- [ ] Are sufficient permitted internal references available? If not, is a labeled
-  conceptual cutaway acceptable, or should the page stay exterior-only?
+Checked items were decided at sign-off on 2026-12-12. The rest are deferred to the
+specification, plan, or backlog item named.
+
+- [x] Which exact Halo configuration is the first subject? **Max+ PRO 495 with 192 GB**
+  (T-002).
+- [x] Are sufficient permitted internal references available? **Yes: AMD specifications
+  plus the Max+ 395 teardown, with details unconfirmed for the PRO 495 labeled** (T-003).
 - [ ] Which parts are actually separate or serviceable, and what evidence supports their
-  position, count, dimensions, and removal relationships?
-- [ ] Is the main learning goal hardware anatomy, shared-memory AI architecture, or both?
-- [ ] Does a static diagram teach the same lesson just as well?
+  position, count, dimensions, and removal relationships? Deferred to the specification
+  (T-005, T-010); the teardown already documents SSD access.
+- [x] Is the main learning goal hardware anatomy, shared-memory AI architecture, or both?
+  **Both: anatomy first, with architecture explained in the part panels.**
+- [ ] Does a static diagram teach the same lesson just as well? Deferred: tested at the
+  first prototype review (section 5).
 - [ ] What implementation timebox, browser and device baseline, and accessibility
-  criteria can the maintainer support?
-- [ ] Is `/client/` the right URL and category name, and should each device have its own
-  page or share one page with a device selector?
-- [ ] Where does the master hub live, and how are existing rack links preserved? (T-050)
+  criteria can the maintainer support? Deferred to the specification and plan (T-010, T-011).
+- [x] Is `/client/` the right URL and category name, and should each device have its own
+  page or share one page with a device selector? **`/client/`, named "Client AI devices",
+  with Halo only; decide paths or a selector when a second device is added** (T-004).
+- [ ] Where does the master hub live, and how are existing rack links preserved? Deferred (T-050).
 - [ ] Which scenario parameters should the simulator expose first, and should the mockup
-  show absolute simulated rates or only relative activity? (T-060)
+  show absolute simulated rates or only relative activity? Deferred (T-060).
 - [ ] Which runtime and device should the first recorded trace use, and is hardware
-  access available? (T-070)
+  access available? Deferred (T-070).
 - [ ] Can NPU and GPU activity actually be observed on the chosen runtime at a useful
-  rate when live sources are added?
+  rate when live sources are added? Deferred (T-070 to T-074).
 
 ## 10. Assumptions
 
-- **High risk:** enough lawful reference material exists to explain the internals
-  honestly. If false, reduce fidelity or stop at exterior and architecture explanation.
+- **Medium risk (updated at sign-off):** the PRO 495 shares the Max+ 395 teardown's
+  internal layout; AMD lists the same chassis, ports, and TDP. If not, unconfirmed parts
+  stay labeled as carried over or conceptual (T-005).
 - **High risk:** users learn more from interaction than from a static diagram. If the
   first user review finds no benefit, prefer the simpler artifact.
 - **Medium risk (mockup):** a first-order simulation teaches the right intuition without
@@ -334,18 +377,39 @@ These are proposed targets for human approval, not results already achieved.
 Do not proceed to `SPECIFICATION.md` until a human completes this gate using the
 [startup guide review checklist](https://github.com/Ethical-Tech-CoLab/project-startup-guide/blob/main/templates/REVIEW-CHECKLIST.md).
 
-- [ ] The problem is real and clearly stated, independent of the solution
-- [ ] The audience is specific
-- [ ] Success criteria are measurable
-- [ ] Out-of-scope list meaningfully limits the initial v0.4 work
-- [ ] Risky assumptions are identified
-- [ ] Open questions and source limitations are captured, not hidden
-- [ ] Category separation and backlog placement match the maintainer's intent
+- [x] The problem is real and clearly stated, independent of the solution
+- [x] The audience is specific
+- [x] Success criteria are measurable
+- [x] Out-of-scope list meaningfully limits the initial v0.4 work
+- [x] Risky assumptions are identified
+- [x] Open questions and source limitations are captured, not hidden
+- [x] Category separation and backlog placement match the maintainer's intent
 
-**Verdict:** Pending human review.
+**Verdict:** `Approved`
 
-**Reviewer notes:** No human approval has been recorded.
+**Reviewer:** @yorkerhodes3 | **Date:** 2026-12-12 | **Document:** `CONCEPT-IDEA.md` v0.4 |
+**Recorded in:** [PR #3](https://github.com/yorkerhodes3/teardown-3D/pull/3)
 
-**Desktop handoff:** start at the top of `Now` in [BACKLOG.md](BACKLOG.md). After
-approval, continue the guide's `CONCEPT-IDEA -> SPECIFICATION -> PLAN -> BACKLOG`
-workflow, with human review at each stage before building.
+**Reviewer notes:** the reviewer made these decisions in a guided session; Copilot
+recorded them at the reviewer's direction.
+
+| # | Decision | Outcome |
+| --- | --- | --- |
+| D1 | First Halo configuration (T-002) | Ryzen AI Max+ PRO 495 with 192 GB |
+| D2 | Modeling fidelity (T-003) | Sourced internals from AMD specifications and the Max+ 395 teardown; label details not confirmed for the PRO 495 |
+| D3 | Client URL and name (T-004, Q-01) | `/client/`, "Client AI devices", Halo only for now; paths or selector decided with the second device |
+| D4 | Learning goal | Hardware anatomy first; shared-memory AI architecture explained in the part panels |
+| D5 | Success criteria (section 5) | All six targets accepted as proposed |
+| D6 | Verdict | Approved; all seven boxes checked; remaining questions deferred as listed in section 9 |
+
+- **Evidence of the problem:** accepted as anecdotal, from the maintainer's request.
+- **What would make this pointless?** Users learning as much from a static diagram; the
+  first prototype review tests this.
+- **Deferred, not blocking:** hub location (T-050), second device (Q-03), runtimes (Q-04),
+  hardware access (Q-05), and the timebox, browser baseline, and accessibility criteria
+  (specification and plan).
+
+**Next stage:** `SPECIFICATION.md` is unblocked. Start at the top of `Now` in
+[BACKLOG.md](BACKLOG.md), then continue the guide's
+`CONCEPT-IDEA -> SPECIFICATION -> PLAN -> BACKLOG` workflow, with human review at each stage
+before building.

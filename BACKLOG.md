@@ -4,16 +4,17 @@
 > small enough to finish in a sitting, traceable back to the specification.
 > Based on the [project-startup-guide backlog template](https://github.com/Ethical-Tech-CoLab/project-startup-guide/blob/main/templates/BACKLOG.md).
 >
-> **Seeded early:** no `SPECIFICATION.md` or `PLAN.md` exists yet. `Now` holds concept
-> review tasks only; `Later` parks requested work so it does not expand v0.4. Refs
-> point to [CONCEPT-IDEA.md](CONCEPT-IDEA.md) sections (`C4.2` means section 4.2) until
-> specification IDs exist. Regroom after the specification and plan are approved.
+> **Seeded early:** the concept was approved on 2026-12-12; no `SPECIFICATION.md` or
+> `PLAN.md` exists yet. `Now` holds specification work; `Later` parks requested work so
+> it does not expand v0.4. Refs point to [CONCEPT-IDEA.md](CONCEPT-IDEA.md) sections
+> (`C4.2` means section 4.2) until specification IDs exist. Regroom after the
+> specification and plan are approved.
 
 | Field | Value |
 | --- | --- |
 | Last groomed | 2026-12-12 |
-| Current milestone | Pre-M0: concept review (v0.4) |
-| Concept | [CONCEPT-IDEA.md](CONCEPT-IDEA.md), v0.4 revision 3 |
+| Current milestone | Pre-M0: specification (v0.4); concept approved 2026-12-12 |
+| Concept | [CONCEPT-IDEA.md](CONCEPT-IDEA.md), v0.4 revision 4, approved |
 
 ---
 
@@ -31,16 +32,13 @@
 
 | ID | Task | Ref | Size | Status | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
-| T-001 | Review the concept against the startup guide review checklist | C1-C10 | S | todo | Every sign-off box is decided and a verdict is recorded in the concept and PR #3 |
-| T-002 | Reopen AMD's Halo pages and choose the first configuration | C4.3, C9 | S | todo | One configuration, its source URLs, and the check date are recorded; no merged variants |
-| T-003 | Decide Halo modeling fidelity from available lawful internal references | C4.3, C9 | S | todo | The concept states sourced internals, a labeled conceptual cutaway, or exterior-only |
-| T-004 | Confirm the client devices URL and category name | C4.2, C9 | S | todo | URL, name, and per-device page or selector approach are recorded (Q-01) |
+| T-005 | Compare PRO 495 internals with the Max+ 395 teardown | C4.3, C9, C10 | S | todo | Each internal part is listed as confirmed for the PRO 495, carried over from the 395 teardown (labeled), or unknown, with sources and check date; memory chip count and density addressed |
+| T-010 | Draft `SPECIFICATION.md` for the client category and the PRO 495 Halo teardown | C4.1-C4.3, C5 | M | todo | Covers the sign-off decisions (D1-D4), the accepted section 5 criteria, empty and error states, accessibility, source labels, and category separation; opened as a PR for human review |
 
-## ⏭️ Next - after concept approval
+## ⏭️ Next - after the specification is approved
 
 | ID | Task | Ref | Size | Notes |
 | --- | --- | --- | --- | --- |
-| T-010 | Draft `SPECIFICATION.md` for the client category and Halo teardown | C4.1-C4.3 | M | Include empty and error states, accessibility, source labels, and category separation |
 | T-011 | Draft `PLAN.md`, including code sharing with the rack examples and one Pages artifact with separate URLs | C4.1, C4.2 | M | Milestone 0 publishes an empty client page at its URL without changing rack URLs |
 | T-012 | Regroom this backlog from the approved specification and plan | - | S | Replace concept refs with specification IDs; give `Now` items acceptance criteria |
 
@@ -105,6 +103,10 @@ T-070 to T-074 will block on device access if no suitable hardware is available.
 | ID | Task | Ref | Completed | PR |
 | --- | --- | --- | --- | --- |
 | T-000 | Drafted the v0.4 concept and opened it for review | C1-C10 | 2026-12-12 | #3 |
+| T-001 | Concept reviewed against the checklist; verdict `Approved` with decisions D1-D6 | C1-C10 | 2026-12-12 | #3 |
+| T-002 | First configuration chosen: Max+ PRO 495 with 192 GB; AMD pages verified directly | C4.3 | 2026-12-12 | #3 |
+| T-003 | Fidelity chosen: sourced internals from AMD specifications and the Max+ 395 teardown, with PRO 495 gaps labeled | C4.3 | 2026-12-12 | #3 |
+| T-004 | Client URL and name confirmed: `/client/`, "Client AI devices" | C4.2 | 2026-12-12 | #3 |
 
 ---
 
@@ -118,11 +120,11 @@ T-070 to T-074 will block on device access if no suitable hardware is available.
 
 | ID | Question | Asked | Answered |
 | --- | --- | --- | --- |
-| Q-01 | Should the client category use `/client/`, with per-device pages or one page and a device selector? | 2026-12-12 | |
-| Q-02 | Should the master hub take over `/`, moving the rack demo, or live at its own path? | 2026-12-12 | |
-| Q-03 | Is Mac Studio (M5 Ultra) the second device, ahead of GB10 systems? | 2026-12-12 | |
-| Q-04 | Which inference runtimes should the mockup scenarios represent first, and later the live sources? | 2026-12-12 | |
-| Q-05 | Is a device available for later recorded traces and live tests, and which one? | 2026-12-12 | |
+| Q-01 | Should the client category use `/client/`, with per-device pages or one page and a device selector? | 2026-12-12 | 2026-12-12: `/client/`, Halo only; decide paths or selector with the second device |
+| Q-02 | Should the master hub take over `/`, moving the rack demo, or live at its own path? | 2026-12-12 | Deferred at sign-off, 2026-12-12 |
+| Q-03 | Is Mac Studio (M5 Ultra) the second device, ahead of GB10 systems? | 2026-12-12 | Deferred at sign-off, 2026-12-12 |
+| Q-04 | Which inference runtimes should the mockup scenarios represent first, and later the live sources? | 2026-12-12 | Deferred at sign-off, 2026-12-12 |
+| Q-05 | Is a device available for later recorded traces and live tests, and which one? | 2026-12-12 | Deferred at sign-off, 2026-12-12 |
 
 ---
 
