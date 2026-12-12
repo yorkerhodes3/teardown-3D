@@ -35,8 +35,8 @@
 
 | ID | Task | Ref | Size | Status | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
-| T-016 | Add an explicitly incomplete client placeholder at `/client/` | US-01, US-07 | S | todo | The page identifies the upcoming Halo client-device experience as a placeholder, contains no rack controls or links, and is readable without JavaScript. |
-| T-017 | Publish the client placeholder alongside the rack pages | US-07 | S | todo | One Pages artifact serves `/client/` and `/client`, `/` and `/lenovo-live.html` continue to serve the existing rack page, and the workflow is triggered by client source changes. |
+| T-016 | Add an explicitly incomplete client placeholder at `/client/` | US-01, US-07 | S | review | The page identifies the upcoming Halo client-device experience as a placeholder, contains no rack controls or links, and is readable without JavaScript. |
+| T-017 | Publish the client placeholder alongside the rack pages | US-07 | S | review | One Pages artifact serves `/client/` and `/client`, `/` and `/lenovo-live.html` continue to serve the existing rack page, and the workflow is triggered by client source changes. |
 
 ## ⏭️ Next - after M0
 

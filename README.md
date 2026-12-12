@@ -4,7 +4,7 @@ A Claude Code skill that turns any machine into a 3D simulator you can take apar
 
 Ask how something works. Claude builds it as one offline HTML page: the machine runs in the middle, every panel around it reads the real numbers, a button opens the part doing the work, and when nobody touches it the page tours itself.
 
-**Client AI devices (v0.4):** a separate category from the rack examples, sharing this codebase and planned for its own URL, starting with AMD Ryzen AI Halo. See the [concept](CONCEPT-IDEA.md), [specification](SPECIFICATION.md), [approved plan](PLAN.md), and [backlog](BACKLOG.md); the M0 deployment skeleton is next.
+**Client AI devices (v0.4):** a separate category from the rack examples, sharing this codebase and planned for its own URL, starting with AMD Ryzen AI Halo. See the [concept](CONCEPT-IDEA.md), [specification](SPECIFICATION.md), [approved plan](PLAN.md), and [backlog](BACKLOG.md); the M0 placeholder is in review.
 
 ## Featured: Lenovo AI rack teardown
 
