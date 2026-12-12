@@ -9,8 +9,8 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Draft - awaiting human review |
-| Version | v0.4 (draft 1) |
+| Status | Approved for planning by @yorkerhodes3, 2026-12-12 |
+| Version | v0.4 (review revision 2) |
 | Concept doc | [CONCEPT-IDEA.md](CONCEPT-IDEA.md), approved 2026-12-12 |
 | Author | @yorkerhodes3, with Copilot drafting assistance |
 | Reviewer | @yorkerhodes3 |
@@ -55,9 +55,10 @@ examples, but none of their interface.
    physical simulation of power, airflow, or heat.
 7. Accounts, analytics, and stored visitor data.
 
-**Scope check:** no timebox is set yet (OQ-04). If `PLAN.md` shows the Must stories do not
-fit, cut in this order: US-12 (fan animation), US-11 (share links), the Isolate option in
-US-09, then US-10 (tour). Must stories are not cut.
+**Scope decision:** the reviewer requested no cuts. All 12 stories, including the tour,
+share links, isolate option, and fan animation, remain required for the release. The
+timebox remains open (OQ-04); if estimates exceed available time, adjust the schedule
+or return to the reviewer rather than silently removing features.
 
 ## 3. Users and permissions
 
@@ -80,10 +81,10 @@ There are no accounts and nobody signs in.
 | US-06 | As a visitor using a keyboard, a screen reader, or a phone, I want equivalent controls and a text version of every stage and part, so that I can learn without a mouse or 3D graphics. | Must |
 | US-07 | As the maintainer, I want the client page published at its own URL with no rack interface and no change to the rack pages, so that the two categories stay separate. | Must |
 | US-08 | As the maintainer, I want all Halo parts, stages, facts, connections, and sources in one validated data definition, so that corrections happen in one place and the later mockup can reuse it. | Must |
-| US-09 | As a visitor, I want camera views, orbit and zoom, labels, and an isolate option, so that I can orient myself and focus on one part. | Should |
-| US-10 | As a presenter, I want the page to tour itself when idle and hand control back when I interact, so that it can run unattended at a demo. | Should |
-| US-11 | As an educator, I want to copy a link that opens a specific stage and part, so that I can point learners to it. | Should |
-| US-12 | As a visitor, I want to switch on fan animation, labeled as animation only, so that the cooling parts read as fans. | Could |
+| US-09 | As a visitor, I want camera views, orbit and zoom, labels, and an isolate option, so that I can orient myself and focus on one part. | Must |
+| US-10 | As a presenter, I want the page to tour itself when idle and hand control back when I interact, so that it can run unattended at a demo. | Must |
+| US-11 | As an educator, I want to copy a link that opens a specific stage and part, so that I can point learners to it. | Must |
+| US-12 | As a visitor, I want to switch on fan animation, labeled as animation only, so that the cooling parts read as fans. | Must |
 
 ## 5. Functional requirements
 
@@ -179,7 +180,7 @@ Provenance applies to what each stage shows; see section 7.4 for every part.
 
 | # | Stage | What the visitor sees | Provenance |
 | --- | --- | --- | --- |
-| 0 | Assembled | The closed 150 x 150 x 45.4 mm box with its ports: 3 USB-C, 1 USB-C power input, 10 Gb Ethernet, HDMI 2.1b | Size and port types: AMD specification. Port positions: Illustrative until sourced (OQ-01) |
+| 0 | Assembled | The closed 150 x 150 x 45.4 mm box with its ports: 3 USB-C, 1 USB-C power input, 10 Gb Ethernet, HDMI 2.1b | Size and port types: AMD specification. AMD's user guide places all connectivity at the rear and provides a labeled rear-view diagram (S-07); verify exact placement against that diagram during modeling. |
 | 1 | Cover off | Magnetic feet removed, four screws out, metal cover lifted away | From Max+ 395 teardown |
 | 2 | Storage | The 2 TB M.2 SSD in its slot, lifting out | Capacity and type: AMD specification. Position: From Max+ 395 teardown |
 | 3 | Internal unit out | The board and cooling unit lifted out of the case, with the Wi-Fi module and simplified internal cables | From Max+ 395 teardown; cable shapes Illustrative |
@@ -351,7 +352,7 @@ section 4.4.
 | Magnetic feet | fastener | 4 | From Max+ 395 teardown; count Illustrative | S-04 |
 | Cover screws | fastener | 4 | From Max+ 395 teardown | S-04 |
 | Metal cover | enclosure | 1 | From Max+ 395 teardown | S-04 |
-| Ports: 3 USB-C, 1 USB-C power input, 10 Gb Ethernet, HDMI 2.1b | io, network, power | 6 | Types and counts: AMD specification. Positions: Illustrative (OQ-01) | S-02 |
+| Ports: 3 USB-C, 1 USB-C power input, 10 Gb Ethernet, HDMI 2.1b | io, network, power | 6 | Types and counts: AMD specification. All ports are on the rear; check the labeled diagram for relative placement. Unsourced geometry remains illustrative. | S-02, S-07 |
 | M.2 SSD, 2 TB, self-encrypting | storage | 1 | Capacity and type: AMD specification. Position: From Max+ 395 teardown. Brand: not shown (FR-21) | S-02, S-04 |
 | Board, connectors on the underside | board | 1 | From Max+ 395 teardown | S-04 |
 | Baseplate | enclosure | 1 | From Max+ 395 teardown | S-04 |
@@ -381,6 +382,7 @@ and the I/O die is one `io-die` part with three child region parts.
 | S-04 | [TechPowerUp: AMD Ryzen AI Halo review, teardown page](https://www.techpowerup.com/review/amd-ryzen-ai-max-395-strix-halo-mini-pc/3.html) | Max+ 395 |
 | S-05 | [AMD Ryzen AI Halo with Ryzen AI Max+ 395](https://www.amd.com/en/products/processors/desktops/ryzen/ryzen-ai-halo/ryzen-ai-max-plus-395.html) | Max+ 395 |
 | S-06 | [AMD Ryzen AI Max+ 395 processor](https://www.amd.com/en/products/processors/laptop/ryzen/ai-300-series/amd-ryzen-ai-max-plus-395.html) | Max+ 395 |
+| S-07 | [AMD Ryzen AI Halo user guide, System Overview](https://developer.amd.com/playbooks/user-guide/) | Both; guide does not distinguish configuration-specific geometry |
 
 S-05 and S-06 show what the two configurations share: the same chassis, ports, TDP, three
 dies, 256-bit memory interface, and 40 GPU compute units. They support carrying the
@@ -441,7 +443,7 @@ A row naming several parts defines one connection per part.
 | Service | Used for | Account needed | Cost | Fallback if unavailable |
 | --- | --- | --- | --- | --- |
 | GitHub (repository and Pages) | Source and hosting | Yes, existing | Free | None; the page is unavailable |
-| AMD product pages | Specifications (S-01 to S-03, S-05, S-06) | No | Free | Keep last-checked values with their dates |
+| AMD product pages and user guide | Specifications and port layout (S-01 to S-03, S-05 to S-07) | No | Free | Keep last-checked values with their dates |
 | TechPowerUp teardown | Internal layout reference (S-04) | No | Free | Keep last-checked descriptions; the link may break |
 | Visitor's browser with WebGL 2 | 3D view | No | Free | Text view (FR-26) |
 
@@ -460,10 +462,10 @@ A row naming several parts defines one connection per part.
 
 | ID | Question | Owner | Needed by |
 | --- | --- | --- | --- |
-| OQ-01 | Which public AMD source shows where the ports sit on the chassis? Check the [AMD Ryzen AI Halo user manual](https://www.amd.com/content/dam/amd/en/documents/products/processors/ryzen/ai/halo/amd-ryzen-ai-halo-user-manual.pdf) first. Until a source is found, port positions are "Illustrative". | Maintainer | Before building stage 0 |
+| OQ-01 | Resolved in part: [AMD's user guide](https://developer.amd.com/playbooks/user-guide/) states that all connectivity is on the rear and provides labeled front and rear diagrams. Verify exact relative positions against the diagram when modeling; label any unsupported detail illustrative. | Maintainer | Before building stage 0 |
 | OQ-02 | Which integrated-graphics laptop is the performance reference, and what quality levels are needed? | Maintainer | `PLAN.md` |
 | OQ-03 | What are the PRO 495's memory package count and density, and does anything else inside differ from the Max+ 395? Until a source is found, FR-19 labels apply. | Maintainer | Recheck before publishing |
-| OQ-04 | What implementation timebox applies? It decides whether the scope check in section 2 cuts anything. | Maintainer | `PLAN.md` |
+| OQ-04 | What implementation timebox and weekly availability apply? No features are to be cut; adjust the schedule or seek another decision if capacity is insufficient. | Maintainer | Plan review |
 | OQ-05 | Where will the master hub live, and how will rack links be preserved? | Maintainer | Backlog T-050, after v0.4 |
 
 ---
@@ -473,16 +475,10 @@ A row naming several parts defines one connection per part.
 Review with the
 [startup guide review checklist](https://github.com/Ethical-Tech-CoLab/project-startup-guide/blob/main/templates/REVIEW-CHECKLIST.md).
 
-**Reviewer focus: where the draft is least certain.**
-
-1. **Stages 3 to 6 (section 6.2, FR-10):** they follow a teardown that leaves visible signs
-   of opening. Confirm that showing them as an explained, exploded view with a notice is
-   acceptable, or end the physical sequence at stage 2.
-2. **Exterior detail (OQ-01):** port positions have no source yet. Confirm that AMD
-   imagery or the AMD user manual may serve as the modeling reference.
-3. **Scope against time (section 2, OQ-04):** twelve stories include a full text view,
-   phone layout, and build validation. Confirm the Must list and the cut order before
-   planning.
+**Decisions recorded 2026-12-12:** @yorkerhodes3 directed that the teardown continue
+past the SSD through stages 3-6 with the existing notice; AMD imagery and the user manual
+may be used as port references, and an additional scan found AMD's labeled user guide
+(S-07); and no features should be cut. The request to proceed authorizes planning.
 
 - [ ] Every `Must` story has at least one functional requirement
 - [ ] Every functional requirement has testable acceptance criteria
@@ -492,8 +488,8 @@ Review with the
 - [ ] Nothing here contradicts the approved `CONCEPT-IDEA.md`
 - [ ] Scope still fits the stated constraints, or the cuts are named
 
-**Verdict:** Pending human review.
+**Verdict:** Approved for planning, with review decisions recorded above.
 
-**Reviewer notes:** No human approval has been recorded. Before review, the draft went
-through the startup guide's critical-review step (prompt 5), and its findings are fixed in
-this draft.
+**Reviewer notes:** The reviewer supplied the three decisions and requested the next
+phase; the checklist remains unchecked where individual checks were not explicitly
+attested. Timebox, performance reference, and PRO 495-specific internals remain open.
