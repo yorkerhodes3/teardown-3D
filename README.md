@@ -4,6 +4,8 @@ A Claude Code skill that turns any machine into a 3D simulator you can take apar
 
 Ask how something works. Claude builds it as one offline HTML page: the machine runs in the middle, every panel around it reads the real numbers, a button opens the part doing the work, and when nobody touches it the page tours itself.
 
+**Next example (concept v0.4):** [AMD Ryzen AI Halo](CONCEPT-IDEA.md), an iteration on the Lenovo teardown experience in this repository. Draft for human review; no Halo demo is implemented yet.
+
 ## Featured: Lenovo AI rack teardown
 
 **[▶ Open the live, interactive Lenovo server rack demo](https://yorkerhodes3.github.io/teardown-3D/)**
