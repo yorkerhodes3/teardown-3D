@@ -1,0 +1,123 @@
+# BACKLOG: teardown client AI devices
+
+> **Purpose of this document:** the living, ordered list of work. One line per item,
+> small enough to finish in a sitting, traceable back to the specification.
+> Based on the [project-startup-guide backlog template](https://github.com/Ethical-Tech-CoLab/project-startup-guide/blob/main/templates/BACKLOG.md).
+>
+> **Seeded early:** no `SPECIFICATION.md` or `PLAN.md` exists yet. `Now` holds concept
+> review tasks only; `Later` parks requested work so it does not expand v0.4. Refs
+> point to [CONCEPT-IDEA.md](CONCEPT-IDEA.md) sections (`C4.2` means section 4.2) until
+> specification IDs exist. Regroom after the specification and plan are approved.
+
+| Field | Value |
+| --- | --- |
+| Last groomed | 2026-12-12 |
+| Current milestone | Pre-M0: concept review (v0.4) |
+| Concept | [CONCEPT-IDEA.md](CONCEPT-IDEA.md), v0.4 revision 2 |
+
+---
+
+## How to read this file
+
+- **ID**: stable identifier, such as `T-001`. Never reuse an ID.
+- **Ref**: the concept section, later the specification requirement, this item serves.
+- **Size**: `S` (under 1 h), `M` (a few hours), `L` (a day or more; usually split).
+- **Status**: `todo` / `doing` / `blocked` / `review` / `done`.
+- Items in `Now` have acceptance criteria. Items in `Later` may be one-liners.
+
+---
+
+## 🔥 Now - current milestone
+
+| ID | Task | Ref | Size | Status | Acceptance criteria |
+| --- | --- | --- | --- | --- | --- |
+| T-001 | Review the concept against the startup guide review checklist | C1-C10 | S | todo | Every sign-off box is decided and a verdict is recorded in the concept and PR #3 |
+| T-002 | Reopen AMD's Halo pages and choose the first configuration | C4.3, C9 | S | todo | One configuration, its source URLs, and the check date are recorded; no merged variants |
+| T-003 | Decide Halo modeling fidelity from available lawful internal references | C4.3, C9 | S | todo | The concept states sourced internals, a labeled conceptual cutaway, or exterior-only |
+| T-004 | Confirm the client devices URL and category name | C4.2, C9 | S | todo | URL, name, and per-device page or selector approach are recorded (Q-01) |
+
+## ⏭️ Next - after concept approval
+
+| ID | Task | Ref | Size | Notes |
+| --- | --- | --- | --- | --- |
+| T-010 | Draft `SPECIFICATION.md` for the client category and Halo teardown | C4.1-C4.3 | M | Include empty and error states, accessibility, source labels, and category separation |
+| T-011 | Draft `PLAN.md`, including code sharing with the rack examples and one Pages artifact with separate URLs | C4.1, C4.2 | M | Milestone 0 publishes an empty client page at its URL without changing rack URLs |
+| T-012 | Regroom this backlog from the approved specification and plan | - | S | Replace concept refs with specification IDs; give `Now` items acceptance criteria |
+
+## 🧊 Later - ideas, nice-to-haves, out-of-scope-for-now
+
+### Navigation
+
+| ID | Task | Ref | Why not now |
+| --- | --- | --- | --- |
+| T-050 | Master hub page at one common URL above the rack and client device categories | C4.2 | Requested for later. Decide whether the hub takes `/` (moving the rack demo to its own path, keeping `/lenovo-live.html` working, and updating README links) or uses its own path. Build all pages in one Pages artifact. |
+
+### Client devices to investigate
+
+Device facts below come from search-indexed manufacturer pages checked 2026-12-12.
+Reopen each source before adopting a specification.
+
+| ID | Task | Ref | Why not now |
+| --- | --- | --- | --- |
+| T-051 | Define inclusion criteria for client AI devices and classify boundary cases | C4.1 | Proposed criteria: desk-sized personal computer, not rack-mounted; large unified or shared memory for local models; manufacturer-published specifications; lawful internal references; observable telemetry |
+| T-052 | Research Apple Mac Studio, high-end M5 Ultra configuration (requested) | C4.1 | Proposed second device. Apple lists M5 Max and M5 Ultra configurations with up to 512 GB unified memory ([tech specs](https://support.apple.com/en-us/128107), [announcement](https://www.apple.com/newsroom/2026/08/apple-introduces-new-mac-studio-with-m5-max-and-m5-ultra/)). Choose one configuration. |
+| T-053 | Research the NVIDIA DGX Spark (GB10) device class | C4.1 | NVIDIA lists GB10, 64 GB or 128 GB unified memory, and a 150 x 150 x 50.5 mm system ([DGX Spark](https://www.nvidia.com/en-us/products/workstations/dgx-spark/)). Reported GB10 systems from ASUS, Dell, HP, Lenovo, MSI, and Acer may be variants of one class; verify each on its maker's page. |
+| T-054 | Research other Ryzen AI Max desktops as Halo-class variants | C4.1 | Examples: [Framework Desktop](https://frame.work/product_specs/framework-desktop-mainboard-amd-ryzen-ai-max-300-series) and [HP Z2 Mini G1a](https://www.hp.com/us-en/workstations/z2-mini-a.html). Same processor family with different enclosures and cooling; repair-oriented designs may offer better public internal references (verify). |
+| T-055 | Classify watch-list and boundary devices | C4.1 | Examples: NVIDIA DGX Station (deskside workstation, possibly closer to racks) and smaller Apple silicon Macs. Verify availability and fit with T-051 before adding. |
+
+### Live model-usage view (C4.4): staged, each stage gated by the one before
+
+| ID | Task | Ref | Why not now |
+| --- | --- | --- | --- |
+| T-060 | Specify the live model-usage view: phases, part roles, states, labels, privacy, and failure handling | C4.4 | Next iteration after the static Halo teardown proves useful |
+| T-061 | Build the illustrative walkthrough on the Halo model and test it with three target users | C4.4, C5 | Gate for T-062 onward: at least two of three explain why memory is active on every generated token and recognize the walkthrough as not measured |
+| T-062 | Define and validate a content-free telemetry trace format | C4.4 | Per-value provenance (measured, derived, unavailable); size limits like the rack BOM import; no prompts, outputs, or identifiers |
+| T-063 | Capture a recorded trace on a real Halo and replay it deterministically | C4.4 | Needs hardware access and a chosen runtime. Candidate sources to verify: amdgpu sysfs counters, AMD XRT `xrt-smi` NPU context counters (as used by the open-source [xdna-top](https://github.com/boxwrench/xdna-top) monitor), and llama.cpp `llama-server --metrics` token counters |
+| T-064 | Prototype a read-only, loopback-bound live adapter for Linux on AMD | C4.4 | Decide delivery: adapter-served page versus public page with browser local-network permission and CORS |
+| T-065 | Measure the observer effect of rendering on the model host versus a second device | C4.4 | Publish viewing guidance on the page |
+| T-066 | Investigate Mac Studio telemetry | C4.4 | Depends on T-052. macOS `powermetrics` reports CPU, GPU, and Neural Engine power but requires administrator rights |
+| T-067 | Investigate GB10-class telemetry | C4.4 | Depends on T-053 |
+| T-068 | Add a recorded-trace tour and film | C4.4 | Uses replay only; live data never feeds the film |
+
+## ⛔ Blocked
+
+| ID | Task | Blocked by | Since | Who can unblock |
+| --- | --- | --- | --- | --- |
+| - | None yet | - | - | - |
+
+T-063 to T-067 will block on device access if no suitable hardware is available.
+
+## ✅ Done
+
+| ID | Task | Ref | Completed | PR |
+| --- | --- | --- | --- | --- |
+| T-000 | Drafted the v0.4 concept and opened it for review | C1-C10 | 2026-12-12 | #3 |
+
+---
+
+## 🐞 Bugs
+
+| ID | Symptom | Steps to reproduce | Severity | Status |
+| --- | --- | --- | --- | --- |
+| - | None | - | - | - |
+
+## ❓ Questions for the reviewer
+
+| ID | Question | Asked | Answered |
+| --- | --- | --- | --- |
+| Q-01 | Should the client category use `/client/`, with per-device pages or one page and a device selector? | 2026-12-12 | |
+| Q-02 | Should the master hub take over `/`, moving the rack demo, or live at its own path? | 2026-12-12 | |
+| Q-03 | Is Mac Studio (M5 Ultra) the second device, ahead of GB10 systems? | 2026-12-12 | |
+| Q-04 | Which inference runtimes matter most for the live view? | 2026-12-12 | |
+| Q-05 | Is a device available for recorded traces and live tests, and which one? | 2026-12-12 | |
+
+---
+
+## Grooming checklist (run this weekly)
+
+- [ ] Everything in `Now` is sized `S` or `M` and has acceptance criteria
+- [ ] Every item in `Now` traces to a concept section or spec requirement, or has been justified
+- [ ] Finished work moved to `Done` with its PR number
+- [ ] Blocked items have a named person and a date
+- [ ] New ideas from the week are in `Later`, not silently in `Now`
+- [ ] The top item in `Now` is genuinely the most valuable next thing
