@@ -5,7 +5,8 @@ on:
     branches: [main]
     paths:
       - 'sims/lenovo-*/**'
-      - 'client/**'
+      - 'sims/halo-*/**'
+      - 'sims/halo-shared/**'
       - 'sims/kit/**'
       - 'sims/build.mjs'
       - 'paths.mjs'
@@ -33,15 +34,16 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: node --test client/index.test.mjs sims/lenovo-shared/bom-format.test.mjs sims/lenovo-shared/presets.test.mjs
-      - run: node sims/build.mjs lenovo-live
+      - run: node --test sims/halo-shared/device-data.test.mjs sims/lenovo-shared/bom-format.test.mjs sims/lenovo-shared/presets.test.mjs
+      - run: node sims/build.mjs lenovo-live halo-live
+      - run: node --test sims/halo-shared/build-output.test.mjs
       - name: Prepare site
         run: |
           mkdir -p _site
           mkdir -p _site/client
           cp teardown-out/dist/lenovo-live.html _site/index.html
           cp teardown-out/dist/lenovo-live.html _site/lenovo-live.html
-          cp client/index.html _site/client/index.html
+          cp teardown-out/dist/halo-live.html _site/client/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

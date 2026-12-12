@@ -1,0 +1,393 @@
+html,
+body {
+  min-height: 100%;
+  height: auto;
+  overflow: auto;
+  background: #f3f5f6;
+  color: #20252b;
+}
+
+#app {
+  position: static;
+  min-height: 100vh;
+  color: #20252b;
+  font-family: Inter, system-ui, sans-serif;
+  font-variant-ligatures: normal;
+  -webkit-font-smoothing: antialiased;
+}
+
+.halo-page {
+  width: min(100% - 2rem, 1280px);
+  margin: 0 auto;
+  padding: 1.5rem 0 2rem;
+}
+
+.halo-header {
+  max-width: 58rem;
+}
+
+.halo-category,
+.eyebrow {
+  margin: 0;
+  color: #46515d;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.halo-header h1 {
+  margin: 0.4rem 0;
+  font-size: clamp(2rem, 6vw, 3.4rem);
+  line-height: 1.08;
+}
+
+.halo-config {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+
+.halo-summary {
+  margin: 0.5rem 0 0;
+  color: #46515d;
+  line-height: 1.55;
+}
+
+.halo-actions,
+.stage-stepper,
+.panel-heading,
+.dialog-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.halo-actions {
+  margin: 1rem 0 0.75rem;
+}
+
+.halo-page button {
+  min-height: 2.75rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid #aeb6bf;
+  border-radius: 0.35rem;
+  background: #fff;
+  color: #20252b;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.halo-page button:hover:not(:disabled) {
+  border-color: #087e72;
+  background: #f0f8f6;
+}
+
+.halo-page button:focus-visible,
+.halo-page a:focus-visible {
+  outline: 3px solid #087e72;
+  outline-offset: 2px;
+}
+
+.halo-page button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.halo-disclaimer,
+.halo-footer {
+  color: #424a53;
+  line-height: 1.5;
+}
+
+.halo-disclaimer {
+  padding: 0.65rem 0.8rem;
+  border-left: 4px solid #087e72;
+  background: #e8f1ef;
+}
+
+.webgl-status {
+  padding: 0.75rem;
+  border: 1px solid #aa7920;
+  background: #fff8e7;
+  line-height: 1.5;
+}
+
+.halo-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(19rem, 0.8fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.halo-model,
+.halo-inspector,
+.text-stage,
+.text-part {
+  border: 1px solid #d2d8de;
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+.halo-model {
+  position: sticky;
+  top: 0.75rem;
+  overflow: hidden;
+}
+
+#halo-canvas {
+  display: block;
+  width: 100%;
+  height: min(66vh, 650px);
+  min-height: 400px;
+  touch-action: manipulation;
+}
+
+.model-caption {
+  margin: 0;
+  padding: 0.6rem 0.85rem;
+  border-top: 1px solid #e0e4e8;
+  color: #46515d;
+  font-size: 0.85rem;
+}
+
+.halo-inspector {
+  overflow: hidden;
+}
+
+.stage-section,
+.parts-section,
+.part-panel {
+  padding: 1rem;
+}
+
+.stage-section,
+.parts-section {
+  border-bottom: 1px solid #e0e4e8;
+}
+
+.halo-inspector h2,
+.text-view h2 {
+  margin: 0.35rem 0;
+  font-size: 1.2rem;
+}
+
+.halo-inspector h3,
+.text-view h3 {
+  margin: 1rem 0 0.35rem;
+  font-size: 1rem;
+}
+
+#stage-caption,
+.parts-section > p {
+  color: #46515d;
+  line-height: 1.5;
+}
+
+.stage-notice {
+  padding: 0.7rem;
+  border-left: 4px solid #aa7920;
+  background: #fff8e7;
+  line-height: 1.5;
+}
+
+.stage-stepper {
+  margin: 0.7rem 0;
+}
+
+.stage-stepper button {
+  flex: 1;
+}
+
+.stage-nav,
+.parts-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.stage-button,
+.part-button {
+  text-align: left;
+}
+
+.stage-button[aria-current="step"],
+.part-button[aria-pressed="true"] {
+  border-color: #087e72;
+  box-shadow: inset 0 0 0 1px #087e72;
+}
+
+.parts-list {
+  max-height: 15rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.part-button {
+  min-height: 2.5rem !important;
+  font-size: 0.88rem !important;
+}
+
+.part-role,
+.provenance {
+  color: #46515d;
+  font-size: 0.9rem;
+}
+
+.panel-heading {
+  justify-content: space-between;
+}
+
+.panel-heading h2 {
+  margin: 0;
+}
+
+.facts,
+.connection-list {
+  padding-left: 1.2rem;
+}
+
+.fact,
+.connection-list li {
+  margin: 0.65rem 0;
+  line-height: 1.45;
+}
+
+.fact p,
+.connection-list li > span,
+.source-links {
+  margin: 0.25rem 0;
+}
+
+.provenance {
+  font-weight: 650;
+}
+
+.calculation {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85rem;
+}
+
+.source-links {
+  font-size: 0.85rem;
+}
+
+.source-links a,
+.source-entry a {
+  color: #075d56;
+  overflow-wrap: anywhere;
+}
+
+.text-view[hidden],
+.halo-layout[hidden],
+.webgl-status[hidden] {
+  display: none;
+}
+
+.text-view {
+  max-width: 60rem;
+  margin: 1rem auto;
+  outline: none;
+}
+
+.text-stage,
+.text-part {
+  margin: 0.75rem 0;
+  padding: 1rem;
+}
+
+.text-part {
+  scroll-margin-top: 1rem;
+}
+
+.text-link {
+  min-height: 2.25rem !important;
+  margin: 0.35rem 0.35rem 0.35rem 0 !important;
+  padding: 0.35rem 0.55rem !important;
+  font-size: 0.85rem !important;
+}
+
+.halo-footer {
+  margin-top: 1.25rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #d2d8de;
+  font-size: 0.85rem;
+}
+
+.halo-page dialog {
+  width: min(42rem, calc(100vw - 2rem));
+  max-height: min(80vh, 48rem);
+  padding: 1.25rem;
+  overflow: auto;
+  border: 1px solid #aeb6bf;
+  border-radius: 0.5rem;
+  color: #20252b;
+}
+
+.halo-page dialog::backdrop {
+  background: #10182080;
+}
+
+.dialog-heading {
+  justify-content: space-between;
+}
+
+.dialog-heading h2 {
+  margin: 0;
+}
+
+.source-entry {
+  padding: 0.65rem 0;
+  border-top: 1px solid #e0e4e8;
+}
+
+.source-entry h3,
+.source-entry p {
+  margin: 0.35rem 0;
+}
+
+.noscript-fallback {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  padding: 2rem;
+  overflow: auto;
+  background: #f3f5f6;
+  color: #20252b;
+  font: 1rem/1.6 Inter, system-ui, sans-serif;
+}
+
+@media (max-width: 760px) {
+  .halo-page {
+    width: min(100% - 1rem, 42rem);
+    padding-top: 1rem;
+  }
+
+  .halo-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .halo-model {
+    position: static;
+  }
+
+  #halo-canvas {
+    height: min(54vh, 480px);
+    min-height: 300px;
+  }
+
+  .halo-actions {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+}

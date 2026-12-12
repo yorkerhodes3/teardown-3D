@@ -8,7 +8,8 @@
 //   node sims/build.mjs ./my-machine    your own sim: any folder with a main.js. Import the kit as
 //                                       'teardown-kit/runtime.js', 'teardown-kit/util.js' and so on.
 //
-// An entry may carry build.json with {"swap": {"heavy.glb": "light.glb"}}: every import of a file named heavy.glb is
+// An entry may carry build.json with page metadata, a local validator, or asset settings.
+// {"swap": {"heavy.glb": "light.glb"}}: every import of a file named heavy.glb is
 // served from light.glb in the same folder (a site page with lighter models than its film). {"external": {...}} does
 // the same but leaves the model out of the page: the import becomes the string "url:light.glb", the file is copied
 // next to the page and listed in <name>.assets.json (the site build copies those too). The page stays small enough
@@ -16,7 +17,7 @@
 // page the same way (decoders a loader fetches at runtime).
 import fs from 'node:fs';
 import path from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 import {DEPS, DIST, fromDeps} from '../paths.mjs';
 
 const esbuild = fromDeps('esbuild');
@@ -36,6 +37,9 @@ const inter = fs.readFileSync(path.join(DEPS, '@fontsource-variable/inter/files/
 const FONTS = [400, 600, 700].map(font).join('\n') +
   `\n@font-face{font-family:'Inter';font-weight:100 900;font-style:normal;font-display:block;src:url(data:font/woff2;base64,${inter}) format('woff2');}`;
 const KIT_CSS = fs.readFileSync(path.join(HERE, 'kit/style.css'), 'utf8');
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+})[char]);
 
 const names = process.argv.slice(2).length
   ? process.argv.slice(2)
@@ -61,6 +65,20 @@ for (const arg of names) {
   const t0 = Date.now();
   const cfgFile = path.join(dir, 'build.json');
   const bcfg = fs.existsSync(cfgFile) ? JSON.parse(fs.readFileSync(cfgFile, 'utf8')) : {};
+  if (bcfg.validate !== undefined) {
+    if (typeof bcfg.validate !== 'string') throw new Error(`build.json validate must be a relative module path: ${cfgFile}`);
+    const validator = path.resolve(dir, bcfg.validate);
+    const relativeValidator = path.relative(path.resolve(HERE, '..'), validator);
+    if (path.isAbsolute(relativeValidator) || relativeValidator === '..' || relativeValidator.startsWith(`..${path.sep}`))
+      throw new Error(`build.json validate must stay inside the repository: ${cfgFile}`);
+    await import(pathToFileURL(validator).href);
+  }
+  const title = escapeHtml(bcfg.title || name);
+  const description = bcfg.description ? `<meta name="description" content="${escapeHtml(bcfg.description)}">` : '';
+  const favicon = bcfg.favicon ? `<link rel="icon" href="${escapeHtml(bcfg.favicon)}">` : '';
+  const noScript = bcfg.noScript
+    ? `<noscript><main class="noscript-fallback"><h1>${title}</h1><p>${escapeHtml(bcfg.noScript)}</p></main></noscript>`
+    : '';
   const swap = bcfg.swap || {};
   const external = bcfg.external || {};
   const assets = [];
@@ -114,7 +132,9 @@ for (const arg of names) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>${name}</title>
+${description}
+${favicon}
+<title>${title}</title>
 <style>
 ${FONTS}
 ${KIT_CSS}
@@ -123,6 +143,7 @@ ${css}
 </head>
 <body>
 <div id="app"></div>
+${noScript}
 <script type="module">
 ${js}
 </script>
