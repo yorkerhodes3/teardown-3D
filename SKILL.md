@@ -36,6 +36,8 @@ The Lenovo live demo is a JavaScript/Three.js application, not a video player. I
 
 The `FANS` overlay button only starts or stops the displayed rotor animation. It does not switch a simulated fan motor, change airflow or cooling, or turn off fan power in the rack calculations; those power estimates are modeled separately.
 
+**Desktop adaptation (`halo-live`).** Separate device categories, not the teardown controls. On the Halo the desk replaces the rack, sourced specifications replace the rack power readout, and the layer index replaces rack elevation. Keep the model central, move assemblies apart in context, project labels onto physical parts, and retain the stage rail, scrub/play/speed, camera, isolate, fans and tour handoff. Do not copy rack-specific dashboards or risk feeds. Build `halo-live`, then run `node sims/halo-shared/console.browser.mjs --stills` (set `CHROMIUM` for a system Chrome). Read `teardown-out/halo-review/stages.jpg` and the full-size stage-five frame: both the processor and a memory package must be identifiable **and pickable at their leader tips**, not just from the inventory. Check the phone frame and text alternative as well.
+
 ```
 node "$SKILL_DIR/sims/build.mjs" v8-live          # → teardown-out/dist/v8-live.html, offline, ~800 KB
 node "$SKILL_DIR/sims/build.mjs"                  # all 8
