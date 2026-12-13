@@ -1,6 +1,8 @@
 import {device} from './device-data.mjs';
 import {validateDevice} from './validate.mjs';
 import {createHaloScene} from './scene.js';
+import {readBenchLink} from './bench.mjs';
+import {createTransport} from './transport.js';
 
 const byId = (id) => document.getElementById(id);
 const make = (tag, className, text) => {
@@ -24,47 +26,73 @@ export function startHalo() {
   app.innerHTML = `
     <div class="halo-page">
       <header class="halo-header">
-        <p class="halo-category">${device.category}</p>
-        <h1>${device.name}</h1>
-        <p class="halo-config">${device.configuration}</p>
-        <p class="halo-summary">${device.summary}</p>
+        <div><p class="halo-category">${device.category} / Desktop workbench</p>
+        <h1>${device.name} <span>· Teardown</span></h1>
+        <p class="halo-config">${device.configuration}</p></div>
+        <div class="halo-actions">
+          <button type="button" id="view-toggle">Text view</button><button type="button" id="sources-open">Sources</button>
+          <button type="button" id="about-open">About &amp; credits</button><button type="button" id="copy-link">Copy link</button>
+        </div>
       </header>
-      <div class="halo-actions">
-        <button type="button" id="view-toggle">Text view</button>
-        <button type="button" id="sources-open">Sources</button>
-        <button type="button" id="about-open">About</button>
-      </div>
-      <p class="halo-disclaimer" role="note">${device.disclaimerShort}</p>
+      <div id="link-message" class="link-message" role="status" hidden></div>
       <p class="webgl-status" id="webgl-status" role="status" hidden></p>
       <main>
         <div class="halo-layout" id="interactive-view">
-          <section class="halo-model" aria-label="Interactive 3D model">
-            <canvas id="halo-canvas" aria-label="Simplified 3D model of the AMD Ryzen AI Halo. Select a visible component to inspect it."></canvas>
-            <p class="model-caption">Simplified geometry; provenance is listed with each part.</p>
-          </section>
-          <aside class="halo-inspector" aria-label="Teardown and part information">
+          <aside class="left-column" aria-label="Stage and transport">
             <section class="stage-section" aria-labelledby="stage-heading">
-              <p class="eyebrow">TEARDOWN STAGE</p>
+              <p class="eyebrow">Teardown stage</p>
+              <div class="stage-id"><b id="stage-number"></b><span>/ 06</span></div>
               <h2 id="stage-heading" tabindex="-1" aria-live="polite"></h2>
               <p id="stage-caption"></p>
-              <p id="stage-notice" class="stage-notice" role="note" hidden></p>
-              <div class="stage-stepper">
+            </section>
+            <section class="console-card stack-card"><h2 class="eyebrow">Layer index · schematic</h2><div id="layer-index"></div></section>
+            <section class="console-card spec-card"><h2 class="eyebrow">Device specifications</h2><dl id="spec-values"></dl><small>AMD specification · not measured usage</small></section>
+            <section class="console-card transport-card" aria-label="Teardown playback">
+              <div class="button-row">
+                <button type="button" id="play-bench">Explode</button>
                 <button type="button" id="previous-stage" aria-label="Previous teardown stage">Previous</button>
                 <button type="button" id="next-stage" aria-label="Next teardown stage">Next</button>
               </div>
-              <nav id="stage-nav" class="stage-nav" aria-label="Teardown stages"></nav>
+              <label>Teardown level <output id="level-value" for="level"></output><input id="level" type="range" min="0" max="6" step=".01" value="0"></label>
+              <label>Speed <output id="speed-value" for="speed">1×</output><input id="speed" type="range" min="0" max="4" value="2" step="1"></label>
             </section>
-            <section class="parts-section" aria-labelledby="parts-heading">
-              <h2 id="parts-heading">Parts</h2>
-              <p>Select any part to see its role, evidence, and connections.</p>
+          </aside>
+          <section class="halo-model" aria-label="Interactive 3D model">
+            <div class="model-top"><span class="eyebrow">Desktop · assembly view</span>
+              <button type="button" id="tour-toggle">Start tour</button>
+              <button type="button" id="chrome-toggle" aria-pressed="false">Hide panels</button></div>
+            <canvas id="halo-canvas" aria-label="AMD Ryzen AI Halo on the desktop work surface. Drag to orbit, scroll or pinch to zoom, or use the camera buttons."></canvas>
+            <div id="leader-layer"><svg aria-hidden="true"></svg></div>
+          </section>
+          <div class="stage-rail"><p id="stage-notice" class="stage-notice" role="note" hidden></p>
+            <nav id="stage-nav" class="stage-nav" aria-label="Teardown stages"></nav>
+            <p class="bench-hint">Drag to orbit · Scroll to zoom · ← → stages · H panels</p>
+          </div>
+          <aside class="halo-inspector" aria-label="Teardown and part information">
+            <section class="console-card inspect-card"><h2 class="eyebrow">Inspect</h2>
+              <label class="picker">Choose a component<select id="part-picker"></select></label>
+              <details id="part-sheet" open><summary>Component details</summary>
+                <div id="part-panel" class="part-panel" aria-live="polite" aria-label="Part details"></div>
+              </details>
+            </section>
+            <section class="console-card parts-section" aria-labelledby="parts-heading">
+              <h2 id="parts-heading" class="eyebrow">Component inventory</h2>
               <div id="parts-list" class="parts-list"></div>
+              <small>Drawn counts: AMD spec · 395 reference · Ill. illustrative</small>
             </section>
-            <section id="part-panel" class="part-panel" aria-live="polite" aria-label="Part details"></section>
+            <section class="console-card view-options" aria-label="View options">
+              <h2 class="eyebrow">Camera</h2><div id="camera-buttons" class="button-row"></div>
+              <h2 class="eyebrow">Overlays</h2><div class="button-row">
+                <button id="labels-toggle" aria-pressed="true">Labels</button>
+                <button id="isolate-toggle" aria-pressed="false" disabled>Isolate</button>
+                <button id="fan-toggle" aria-pressed="false" aria-label="Fan animation">Fans</button></div>
+              <small>Animation only - not airflow or fan speed</small>
+            </section>
           </aside>
         </div>
         <section id="text-view" class="text-view" aria-label="Text equivalent" tabindex="-1" hidden></section>
       </main>
-      <footer class="halo-footer">${device.disclaimerShort}</footer>
+      <footer class="halo-footer">${device.disclaimerShort} <button id="footer-about">About &amp; credits</button></footer>
       <dialog id="sources-dialog" aria-labelledby="sources-title">
         <div class="dialog-heading"><h2 id="sources-title">Sources</h2><button type="button" data-close-dialog>Close</button></div>
         <div id="sources-content"></div>
@@ -74,6 +102,9 @@ export function startHalo() {
         <p>${device.disclaimerFull}</p>
         <p>Connection paths are simplified and do not show circuit-level routing. Parts and facts retain source and configuration labels.</p>
         <p>Page version: ${device.version}</p>
+        <h3>Credits</h3>
+        <p>Desktop console and exploded-stage design: <a href="https://github.com/yorkerhodes3/teardown-3D/tree/main/sims/lenovo-shared">the Lenovo teardown by yorkerhodes3 and contributors</a>. Built on <a href="https://github.com/elvarofficial/teardown">elvarofficial/teardown</a> and the <a href="https://github.com/whaleyxbt/claude-motion">claude-motion</a> runtime and visual review conventions.</p>
+        <p>The <a href="https://github.com/yorkerhodes3/teardown-3D/pull/7">first Halo implementation</a> supplied the sourced inventory, stable part IDs and accessible text view retained here. AMD and TechPowerUp are hardware references, not project sponsors. The procedural drawings are illustrative, not CAD.</p>
         <h3>Provenance labels</h3>
         <ul id="provenance-help"></ul>
       </dialog>
@@ -87,6 +118,7 @@ export function startHalo() {
   const aboutDialog = byId('about-dialog');
   const stageButtons = [];
   let currentStage = 0;
+  let level = 0, speed = 1, isolated = false, labels = true, fans = false, transport;
   let selectedPart = null;
   let textMode = false;
   let scene = null;
@@ -94,6 +126,21 @@ export function startHalo() {
   const sourceById = new Map(device.sources.map((source) => [source.id, source]));
   const factById = new Map(device.facts.map((fact) => [fact.id, fact]));
   const partById = new Map(device.parts.map((part) => [part.id, part]));
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const mobile = matchMedia('(max-width: 767px)');
+  const entry = readBenchLink(new URL(location.href),device);
+  const picker = byId('part-picker'), sheet=byId('part-sheet');
+  sheet.open=!mobile.matches;
+  const speeds=[.25,.5,1,1.5,2];
+
+  function saveAddress() {
+    const url=new URL(location.href);
+    const q=url.protocol==='file:'?new URLSearchParams():url.searchParams;
+    q.set('stage',String(currentStage));
+    if(selectedPart)q.set('part',selectedPart.id);else q.delete('part');
+    if(url.protocol==='file:')url.hash=q.toString();
+    if(url.href!==location.href)history.replaceState(null,'',url);
+  }
 
   function appendSourceLinks(parent, sourceIds) {
     if (!sourceIds?.length) return;
@@ -145,9 +192,12 @@ export function startHalo() {
     const button = make('button', 'text-link', label);
     button.type = 'button';
     button.addEventListener('click', () => {
-      if (textMode && scene) setTextMode(false);
+      if (textMode) {
+        byId(`text-${part.id}`).focus();
+        return;
+      }
       selectPart(part.id);
-      if (scene) byId('stage-heading').focus();
+      panel.focus();
     });
     parent.append(button);
   }
@@ -174,9 +224,18 @@ export function startHalo() {
 
   function renderPartPanel(part) {
     panel.replaceChildren();
+    panel.tabIndex=-1;
+    panel.scrollTop=0;
     if (!part) {
-      panel.append(make('h2', '', 'Part details'));
-      panel.append(make('p', '', 'Select a part to see what it does.'));
+      const step=device.tourSteps.find(s=>s.stage===currentStage);
+      const focus=partById.get(step?.partId || 'enclosure');
+      panel.append(make('h3','',focus.name),make('p','',focus.description));
+      for(const id of focus.factIds.slice(0,2)){
+        const fact=factById.get(id);
+        const line=make('p','inspect-fact');
+        line.append(make('strong','',fact.value),make('small','',fact.provenance));panel.append(line);
+      }
+      panel.append(make('p', 'inspect-help', 'Select a part to inspect its evidence and connections.'));
       return;
     }
     const heading = make('div', 'panel-heading');
@@ -207,67 +266,124 @@ export function startHalo() {
       button.setAttribute('aria-current', index === currentStage ? 'step' : 'false');
     }
     const stage = device.stages[currentStage];
-    byId('stage-heading').textContent = `Stage ${stage.index}: ${stage.name}`;
+    byId('stage-number').textContent=String(stage.index).padStart(2,'0');
+    byId('stage-heading').textContent = stage.name;
+    byId('stage-heading').setAttribute('aria-label',`Stage ${stage.index}: ${stage.name}`);
     byId('stage-caption').textContent = stage.caption;
     const notice = byId('stage-notice');
     notice.textContent = stage.notice || '';
     notice.hidden = !stage.notice;
-    byId('previous-stage').disabled = currentStage === 0;
-    byId('next-stage').disabled = currentStage === device.stages.length - 1;
-    if (scene) scene.setStage(stage);
-    if (selectedPart && !stage.revealIds.includes(selectedPart.id)) {
-      selectedPart = null;
-      renderPartPanel(null);
-      if (scene) scene.setSelected(null);
-    }
+    for(const button of byId('layer-index').children)
+      button.setAttribute('aria-current',Number(button.dataset.stage)===currentStage?'step':'false');
+    if (selectedPart && !stage.revealIds.includes(selectedPart.id)) selectPart(null);
+    else if(!selectedPart)renderPartPanel(null);
   }
 
-  function setStage(index) {
-    if (!Number.isInteger(index) || index < 0 || index >= device.stages.length) return;
-    currentStage = index;
-    renderStages();
+  function setStage(value, instant=false) {
+    level=Math.max(0,Math.min(device.stages.length-1,value));
+    const index=Math.round(level);
+    if(index!==currentStage){
+      currentStage=index;renderStages();saveAddress();
+    }
+    byId('level').value=String(level);byId('level-value').textContent=`${level.toFixed(2)} / 6`;
+    byId('previous-stage').disabled=level<=0;byId('next-stage').disabled=level>=6;
+    if(transport?.mode!=='play')byId('play-bench').textContent=level>=6?'Assemble':'Explode';
+    scene?.setLevel(level,instant,speed);
   }
 
   function selectPart(id) {
-    if (id === null) {
-      selectedPart = null;
-      if (scene) scene.setSelected(null);
-      renderPartPanel(null);
-      return;
-    }
-    const part = partById.get(id);
-    if (!part) return;
-    const firstStage = device.stages.findIndex((stage) => stage.revealIds.includes(id));
-    if (firstStage < 0) return;
-    if (!device.stages[currentStage].revealIds.includes(id)) setStage(firstStage);
+    const part = id ? partById.get(id) : null;
+    if (part && !device.stages[currentStage].revealIds.includes(id)) setStage(part.firstStage);
     selectedPart = part;
-    if (scene) scene.setSelected(id);
+    byId('interactive-view').classList.toggle('has-selection',!!part);
+    if(!part)isolated=false;
+    byId('isolate-toggle').disabled=!part;
+    byId('isolate-toggle').setAttribute('aria-pressed',String(isolated));
+    picker.value=id || '';
+    if(part)sheet.open=true;
+    scene?.select(id,isolated);
     renderPartPanel(part);
     for (const button of partsList.querySelectorAll('button')) {
       button.setAttribute('aria-pressed', button.dataset.partId === id ? 'true' : 'false');
     }
+    saveAddress();
+    transport?.idle();
   }
 
+  const layerSketches=[
+    'M4 8l23-6 21 5-23 7z M4 8v5l21 6 23-7V7 M25 14v5',
+    'M3 11l23-6 19 5-22 6z M6 5l4-1m27-2 4 1m-21 0 4-1m-4 16 4 1',
+    'M7 13l26-10 11 4-26 10z M17 11l5-2 6 2-5 2z M25 8l5-2 5 2-5 2z',
+    'M3 10l22-8 22 6-21 10z M10 10l7-2 4 1-7 3z M26 9l8-3 5 2-8 3z',
+    'M3 11l23-8 20 5-20 9z M14 10a5 2.4 0 1 0 10 0a5 2.4 0 1 0-10 0 M27 7a5 2.4 0 1 0 10 0a5 2.4 0 1 0-10 0',
+    'M5 10l20-8 20 6-20 10z M17 10l9-4 9 3-10 5z M10 10l3-1m22-2 3-1m-12 9 3-1',
+    'M5 10l20-8 20 6-20 10z M12 11l8-4 3 1-8 4z M19 12l10-5 6 2-10 5z M29 13l8-4 3 1-8 4z',
+  ];
   for (const [index, stage] of device.stages.entries()) {
-    const button = make('button', 'stage-button', `${index}: ${stage.name}`);
+    const button = make('button', 'stage-button', stage.name);
     button.type = 'button';
+    button.setAttribute('aria-label',`${index}: ${stage.name}`);
     button.setAttribute('aria-current', 'false');
     button.addEventListener('click', () => setStage(index));
     stageNav.append(button);
     stageButtons.push(button);
+    const layer=make('button','layer-button');
+    layer.dataset.stage=String(index);layer.type='button';
+    layer.innerHTML=`<svg width="45" height="19" viewBox="0 0 51 21" aria-hidden="true"><path d="${layerSketches[index]}"/></svg>`;
+    layer.append(make('span','',stage.name),make('small','',String(index).padStart(2,'0')));
+    layer.onclick=()=>setStage(index);byId('layer-index').append(layer);
   }
-
+  picker.add(new Option('Choose a component',''));
+  picker.onchange=()=>selectPart(picker.value || null);
+  const keys=['Auto','Front','Side','Top','Rear'];
+  const camera = name=>{
+    for(const b of byId('camera-buttons').children)b.setAttribute('aria-pressed',String(b.textContent===name));
+    scene?.camera(name);
+  };
+  for(const name of keys){
+    const b=make('button','',name);b.type='button';b.onclick=()=>camera(name);byId('camera-buttons').append(b);
+  }
+  camera('Auto');
+  for(const id of ['f-size','f-memory','f-cpu','f-memory-bandwidth']){
+    const fact=factById.get(id), cell=make('div');
+    cell.append(make('dt','',fact.label),make('dd','',fact.value));byId('spec-values').append(cell);
+  }
   for (const part of device.parts) {
     const button = make('button', 'part-button', part.name);
     button.type = 'button';
     button.dataset.partId = part.id;
+    button.setAttribute('aria-label',part.name);
+    const key={'AMD specification':'AMD','From Max+ 395 teardown':'395','Illustrative':'Ill.'}[part.countProvenance] || part.countProvenance;
+    const qty=make('small','',`${part.count}× · ${key}`);
+    qty.title=`Drawn count: ${part.count} (${part.countProvenance})`;
+    button.append(qty);
+    picker.add(new Option(part.name,part.id));
     button.setAttribute('aria-pressed', 'false');
     button.addEventListener('click', () => selectPart(part.id));
     partsList.append(button);
   }
 
-  byId('previous-stage').addEventListener('click', () => setStage(currentStage - 1));
-  byId('next-stage').addEventListener('click', () => setStage(currentStage + 1));
+  byId('previous-stage').onclick=()=>setStage(Math.ceil(level)-1);
+  byId('next-stage').onclick=()=>setStage(Math.floor(level)+1);
+  byId('level').oninput=e=>setStage(Number(e.target.value),true);
+  byId('speed').oninput=e=>{
+    speed=speeds[Number(e.target.value)];byId('speed-value').textContent=`${speed}×`;transport.speed(speed);
+  };
+  byId('labels-toggle').onclick=()=>{
+    labels=!labels;byId('labels-toggle').setAttribute('aria-pressed',String(labels));scene.overlays(labels,fans);
+  };
+  byId('fan-toggle').onclick=()=>{
+    fans=!fans;byId('fan-toggle').setAttribute('aria-pressed',String(fans));scene.overlays(labels,fans);
+  };
+  byId('isolate-toggle').onclick=()=>{
+    if(!selectedPart)return;
+    isolated=!isolated;byId('isolate-toggle').setAttribute('aria-pressed',String(isolated));scene.select(selectedPart.id,isolated);
+  };
+  byId('chrome-toggle').onclick=()=>{
+    const hidden=byId('interactive-view').classList.toggle('clean-view');
+    byId('chrome-toggle').textContent=hidden?'Show panels':'Hide panels';
+    byId('chrome-toggle').setAttribute('aria-pressed',String(hidden));
+  };
 
   function renderSources(container, clear = true) {
     if (clear) container.replaceChildren();
@@ -294,8 +410,9 @@ export function startHalo() {
 
   function appendTextPart(parent, part) {
     const article = make('article', 'text-part');
+    article.id=`text-${part.id}`;article.tabIndex=-1;
     article.append(make('h3', '', part.name));
-    article.append(make('p', 'part-role', `Role: ${part.role}; count provenance: ${part.countProvenance}; position provenance: ${part.positionProvenance}`));
+    article.append(make('p', 'part-role', `Role: ${part.role}; drawn count ${part.count}: ${part.countProvenance}; position: ${part.positionProvenance}`));
     article.append(make('p', '', part.description));
     if (part.explanation) article.append(make('p', '', part.explanation));
     appendFacts(article, part.factIds);
@@ -303,7 +420,7 @@ export function startHalo() {
       appendFact(article, part.serviceabilityFactId);
     renderConnections(article, part);
     appendSourceLinks(article, part.sourceIds);
-    const selectButton = make('button', 'text-link', `Select ${part.name} in the model`);
+    const selectButton = make('button', 'text-link model-link', `Select ${part.name} in the model`);
     selectButton.type = 'button';
     selectButton.addEventListener('click', () => {
       const firstStage = device.stages.findIndex((stage) => stage.revealIds.includes(part.id));
@@ -320,12 +437,18 @@ export function startHalo() {
     textView.replaceChildren();
     textView.append(make('h2', '', 'Text equivalent'));
     textView.append(make('p', '', `${device.name} - ${device.configuration}. ${device.summary}`));
+    const jump=make('select');jump.setAttribute('aria-label','Jump to stage or part');
+    jump.add(new Option('Jump to stage or part',''));
+    for(const s of device.stages)jump.add(new Option(`Stage ${s.index}: ${s.name}`,`text-stage-${s.index}`));
+    for(const p of device.parts)jump.add(new Option(p.name,`text-${p.id}`));
+    jump.onchange=()=>{if(jump.value)byId(jump.value).focus();};textView.append(jump);
     for (const stage of device.stages) {
       const article = make('article', 'text-stage');
+      article.id=`text-stage-${stage.index}`;article.tabIndex=-1;
       article.append(make('h3', '', `Stage ${stage.index}: ${stage.name}`));
       article.append(make('p', '', stage.caption));
       if (stage.notice) article.append(make('p', 'stage-notice', stage.notice));
-      const button = make('button', '', `View stage ${stage.index}`);
+      const button = make('button', 'model-link', `View stage ${stage.index}`);
       button.type = 'button';
       button.addEventListener('click', () => {
         setStage(stage.index);
@@ -350,40 +473,86 @@ export function startHalo() {
     byId('interactive-view').hidden = enabled;
     textView.hidden = !enabled;
     byId('view-toggle').textContent = enabled ? '3D view' : 'Text view';
+    scene?.active(!enabled);
     if (enabled) textView.focus();
+    transport?.idle();
   }
   byId('view-toggle').addEventListener('click', () => setTextMode(!textMode));
   byId('sources-open').addEventListener('click', () => sourcesDialog.showModal());
   byId('about-open').addEventListener('click', () => aboutDialog.showModal());
+  byId('footer-about').onclick=()=>aboutDialog.showModal();
+  for(const dialog of [aboutDialog,sourcesDialog])dialog.addEventListener('close',()=>transport?.idle());
   app.querySelectorAll('[data-close-dialog]').forEach((button) => {
     button.addEventListener('click', () => button.closest('dialog').close());
   });
 
-  app.addEventListener('keydown', (event) => {
+  const message=byId('link-message');
+  function notify(text){
+    const dismiss=make('button','','Dismiss');
+    dismiss.onclick=()=>{message.hidden=true;byId('copy-link').focus();};
+    message.replaceChildren(document.createTextNode(text+' '),dismiss);message.hidden=false;
+  }
+  byId('copy-link').onclick=async()=>{
+    saveAddress();
+    try {await navigator.clipboard.writeText(location.href);notify('Link copied.');}
+    catch {
+      notify('Copy this link manually: ');
+      const field=make('input');field.readOnly=true;field.value=location.href;field.setAttribute('aria-label','Link to this view');
+      message.append(field);field.focus();field.select();
+    }
+  };
+  transport=createTransport({steps:device.tourSteps,getLevel:()=>level,move:setStage,inspect:selectPart,motion,
+    blocked:()=>!scene || textMode || !!selectedPart || sourcesDialog.open || aboutDialog.open || document.hidden,
+    changed(mode){
+      byId('tour-toggle').textContent=mode==='tour'?'Stop tour':'Start tour';
+      byId('tour-toggle').setAttribute('aria-pressed',String(mode==='tour'));
+      byId('play-bench').textContent=mode==='play'?'Pause':level>=6?'Assemble':'Explode';
+    }});
+  byId('tour-toggle').onclick=()=>transport.toggleTour();
+  byId('play-bench').onclick=()=>transport.play();
+  for(const event of ['pointerdown','wheel','keydown','focusin'])
+    document.addEventListener(event,e=>{
+      if(e.target.closest?.('#tour-toggle,#play-bench') || (transport.mode==='play' && e.target.closest?.('#speed')))return;
+      if(event==='keydown' && e.key===' ' && !e.target.closest?.('button,a,input,select,summary'))return;
+      if(event==='keydown' && (e.ctrlKey || e.metaKey || e.altKey))return;
+      transport.input();
+    },{capture:true,passive:true});
+  motion.addEventListener('change',()=>{transport.input();setStage(level,true);});
+  document.addEventListener('visibilitychange',()=>transport.input());
+  document.addEventListener('keydown', (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if(!scene || textMode || sourcesDialog.open || aboutDialog.open)return;
     if (event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
     if (event.key === 'ArrowLeft') {
-      setStage(currentStage - 1);
+      setStage(Math.ceil(level) - 1);
       event.preventDefault();
     } else if (event.key === 'ArrowRight') {
-      setStage(currentStage + 1);
+      setStage(Math.floor(level) + 1);
       event.preventDefault();
     } else if (event.key === 'Escape' && selectedPart) {
       selectPart(null);
-    }
+    } else if (/^[1-5]$/.test(event.key)) camera(keys[Number(event.key)-1]);
+    else if(event.key.toLowerCase()==='h')byId('chrome-toggle').click();
+    else if(event.key.toLowerCase()==='i')byId('isolate-toggle').click();
+    else if(event.key===' ' && !event.target.closest('button,a,summary')){event.preventDefault();transport.play();}
   });
 
   renderStages();
   renderPartPanel(null);
   try {
-    scene = createHaloScene(byId('halo-canvas'), selectPart);
-    scene.setStage(device.stages[currentStage]);
+    scene = createHaloScene(byId('halo-canvas'),byId('leader-layer'),selectPart);
   } catch (error) {
     console.error('Halo 3D view could not start:', error);
     byId('webgl-status').textContent = '3D is unavailable in this browser. The complete text view is open instead.';
     byId('webgl-status').hidden = false;
     byId('view-toggle').disabled = true;
     byId('interactive-view').hidden = true;
+    for(const button of textView.querySelectorAll('.model-link'))button.hidden=true;
     setTextMode(true);
+    return;
   }
+  setStage(entry.stage,true);
+  if(entry.part)selectPart(entry.part);
+  if(entry.invalid)notify('Unknown stage or component. Showing the assembled desktop.');
+  transport.init(entry.linked);
 }

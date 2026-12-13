@@ -37,6 +37,8 @@ jobs:
       - run: node --test sims/halo-shared/device-data.test.mjs sims/lenovo-shared/bom-format.test.mjs sims/lenovo-shared/presets.test.mjs
       - run: node sims/build.mjs lenovo-live halo-live
       - run: node --test sims/halo-shared/build-output.test.mjs
+      - name: Exercise the built desktop workbench with Chrome
+        run: CHROMIUM="$(command -v google-chrome)" node sims/halo-shared/console.browser.mjs
       - name: Prepare site
         run: |
           mkdir -p _site

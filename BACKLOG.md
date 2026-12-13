@@ -13,8 +13,8 @@
 
 | Field | Value |
 | --- | --- |
-| Last groomed | 2026-12-12 |
-| Current milestone | M1: sourced Halo anatomy (v0.4); M0 deployed 2026-12-12 |
+| Last groomed | 2026-12-13 |
+| Current milestone | M3: release qualification; desktop workbench and interaction parity delivered in #8 |
 | Concept | [CONCEPT-IDEA.md](CONCEPT-IDEA.md), v0.4 revision 4, approved |
 | Specification | [SPECIFICATION.md](SPECIFICATION.md), v0.4 review revision 2, approved (PR #4) |
 | Plan | [PLAN.md](PLAN.md), v0.4, approved (PR #5) |
@@ -36,15 +36,7 @@
 | ID | Task | Ref | Size | Status | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
 | T-015 | Recheck PRO 495 internals against available sources | OQ-03, FR-19 | S | todo | Recheck available source material; update the inventory if confirmed, otherwise preserve "Unknown" and its check date. |
-| T-018 | Complete the Halo device data and build-time validator | US-05, US-08 | M | review | All 24 modeled parts, seven stages, facts, connections, sources, provenance and tour data validate; invalid IDs, provenance, references and missing stage notices fail with clear errors. |
-| T-019 | Build the seven-stage simplified 3D anatomy | US-01, US-02 | M | review | The PRO 495 configuration is identified; stages 0-6 reveal the corresponding parts; selecting a part in the model or list opens its panel and selecting a later-stage part advances to its first stage. |
-| T-020 | Add provenance-aware part panels, sources and full text equivalent | US-03, US-04, US-05, US-06 | M | review | Every part's description, role, count/position provenance, facts, connections and sources appear; text view covers every stage and part; processor/memory explain unified memory; stages 3-6 show the understanding-only notice. |
-
-## ⏭️ Next - after M1
-
-| ID | Task | Ref | Size | Notes |
-| --- | --- | --- | --- | --- |
-| T-021 | Add M2 view controls, tour, share links and animation-only fan control | US-09 to US-12 | M | Do not connect any physical telemetry; later simulation remains in T-060 onward |
+| T-023 | Complete M3 release qualification | Plan M3, OQ-02 | L | todo | Browser/assistive-technology matrix, integrated-GPU benchmark, source freshness and unfamiliar tester; Chromium visual checks are not a substitute. |
 
 ## 🧊 Later - ideas, nice-to-haves, out-of-scope-for-now
 
@@ -119,6 +111,11 @@ T-070 to T-074 will block on device access if no suitable hardware is available.
 | T-014 | Confirmed all ports are on the rear from AMD's labeled guide; kept unsupported relative geometry illustrative | OQ-01, FR-17 | 2026-12-12 | #7 |
 | T-016 | Added a clearly labeled client page, with a no-JavaScript-readable M0 placeholder | US-01, US-07 | 2026-12-12 | #6 |
 | T-017 | Published client placeholder at `/client/` and `/client`, preserving both rack URLs | US-07 | 2026-12-12 | #6 |
+| T-018 | Shipped the M1 sourced device inventory and build validator | US-05, US-08 | 2026-12-12 | #7 |
+| T-019 | Shipped the initial seven-stage anatomy; desktop visual correction tracked separately in T-022 | US-01, US-02 | 2026-12-12 | #7 |
+| T-020 | Shipped the part panels, sources and complete text equivalent | US-03 to US-06 | 2026-12-12 | #7 |
+| T-021 | Matched desktop teardown navigation, camera, label/isolate, tour, sharing and animation-only fan controls without rack or telemetry inputs | US-09 to US-12 | 2026-12-13 | #8 |
+| T-022 | Corrected M1 visual drift, reviewed the rendered stages and physical selection targets, and credited the retained work in About and README | US-01 to US-06 | 2026-12-13 | #8 |
 
 ---
 

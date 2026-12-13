@@ -4,7 +4,9 @@ A Claude Code skill that turns any machine into a 3D simulator you can take apar
 
 Ask how something works. Claude builds it as one offline HTML page: the machine runs in the middle, every panel around it reads the real numbers, a button opens the part doing the work, and when nobody touches it the page tours itself.
 
-**Client AI devices (v0.4):** a separate category from the rack examples, sharing this codebase and starting with AMD Ryzen AI Halo at its own `/client/` URL. The M0 placeholder is live; the sourced 3D anatomy and text equivalent are in M1 review. See the [concept](CONCEPT-IDEA.md), [specification](SPECIFICATION.md), [approved plan](PLAN.md), and [backlog](BACKLOG.md).
+**Client AI devices (v0.4): [open the AMD Ryzen AI Halo desktop teardown](https://yorkerhodes3.github.io/teardown-3D/client/)** or [go straight to the processor and memory](https://yorkerhodes3.github.io/teardown-3D/client/?stage=5&part=memory-packages). The machine sits on a desk; the exploded stages, leader labels, camera, inspector, and playback follow the Lenovo console. No rack controls or physical-device signals are present.
+
+Scrub the teardown level, play it forward or back, orbit or pinch to zoom, pick a camera, and select or isolate a component. Fans are optional animation only. Input interrupts the tour; after 25 seconds it may resume unless you're reading a panel, have explicitly stopped it, opened a shared view, or prefer reduced motion. **Text view** is the same sourced inventory without WebGL. Use **About & credits** for attribution and **Sources** to distinguish AMD specifications from the Max+ 395 reference unit. See the [seven-stage visual review sheet](docs/halo-stages.jpg), [concept](CONCEPT-IDEA.md), [specification](SPECIFICATION.md), [plan](PLAN.md), and [backlog](BACKLOG.md).
 
 ## Featured: Lenovo AI rack teardown
 
@@ -62,6 +64,7 @@ node sims/build.mjs cessna-live
 node sims/build.mjs strandbeest-live
 node sims/build.mjs lenovo-live      # a Lenovo AI rack, BOM-driven, with risk highlighting
 node sims/build.mjs halo-live        # an AMD Ryzen AI Halo client-device anatomy
+node sims/halo-shared/console.browser.mjs --stills  # exercise the built page and capture every stage + phone
 ```
 
 ## What is inside
@@ -85,6 +88,8 @@ node sims/build.mjs halo-live        # an AMD Ryzen AI Halo client-device anatom
 > Not affiliated with or endorsed by Lenovo, NVIDIA or AMD; product names are their owners' trademarks. Dimensions, specs and wattages are illustrative, not official. The risk signals shown by default are fictional demo data, not findings about any real product, lot or supplier.
 
 ## Credits
+
+The Halo desktop workbench adapts [yorkerhodes3 and contributors' Lenovo console and exploded-stage design](sims/lenovo-shared/) using the [elvarofficial/teardown](https://github.com/elvarofficial/teardown) skill. [Halo M1, PR #7](https://github.com/yorkerhodes3/teardown-3D/pull/7), contributed the inventory, evidence labels, seven stages, accessible text view and `/client/` deployment. This iteration replaces its fixed-camera presentation, not that underlying work. The shell follows AMD's [front and rear diagrams](https://developer.amd.com/playbooks/user-guide/); the [Max+ 395 teardown](https://www.techpowerup.com/review/amd-ryzen-ai-max-395-strix-halo-mini-pc/3.html) informs the board and cooling layout. The geometry is drawn in code, not copied photography or CAD. The PRO 495 memory package count remains unknown.
 
 Built on [whaleyxbt/claude-motion](https://github.com/whaleyxbt/claude-motion) (MIT): the runtime, frame capture, sound engine and review rules come from there. Recorded samples are CC0 from Freesound, prepared by [Barty-Bart/motion-graphics](https://github.com/Barty-Bart/motion-graphics); sources in `sfx/samples/SOURCES.md`.
 

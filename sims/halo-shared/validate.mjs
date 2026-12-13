@@ -85,15 +85,17 @@ export function validateDevice(device) {
       fail(part.id, 'serviceabilityFactId', 'references an unknown fact');
     if (part.parentId && !partIds.has(part.parentId)) fail(part.id, 'parentId', `references unknown part "${part.parentId}"`);
     if (!revealed.has(part.id)) fail(part.id, 'stage', 'is not revealed by any stage');
+    if (device.stages.findIndex(stage => stage.revealIds.includes(part.id)) !== part.firstStage)
+      fail(part.id, 'firstStage', 'must match its earliest reveal');
     if (!part.geometry || !['box', 'cylinder'].includes(part.geometry.shape))
       fail(part.id, 'geometry', 'must use a supported shape');
-    if (!part.geometry.size?.every((n) => Number.isFinite(n) && n > 0))
+    if (part.geometry.size?.length !== 3 || !part.geometry.size.every((n) => Number.isFinite(n) && n > 0))
       fail(part.id, 'geometry.size', 'must contain positive finite dimensions');
-    if (!part.geometry.position?.every(Number.isFinite))
+    if (part.geometry.position?.length !== 3 || !part.geometry.position.every(Number.isFinite))
       fail(part.id, 'geometry.position', 'must contain finite coordinates');
     if (part.geometry.instances && (
       part.geometry.instances.length !== part.count ||
-      part.geometry.instances.some((position) => !position.every(Number.isFinite))
+      part.geometry.instances.some((position) => position.length !== 3 || !position.every(Number.isFinite))
     )) fail(part.id, 'geometry.instances', 'must provide one finite position per drawn unit');
   }
 
