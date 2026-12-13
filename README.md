@@ -8,6 +8,10 @@ Ask how something works. Claude builds it as one offline HTML page: the machine 
 
 Scrub the teardown level, play it forward or back, orbit or pinch to zoom, pick a camera, and select or isolate a component. Fans are optional animation only. Input interrupts the tour; after 25 seconds it may resume unless you're reading a panel, have explicitly stopped it, opened a shared view, or prefer reduced motion. **Text view** is the same sourced inventory without WebGL. Use **About & credits** for attribution and **Sources** to distinguish AMD specifications from the Max+ 395 reference unit. See the [seven-stage visual review sheet](docs/halo-stages.jpg), [concept](CONCEPT-IDEA.md), [specification](SPECIFICATION.md), [plan](PLAN.md), and [backlog](BACKLOG.md).
 
+**Inside the processor (v0.4.1):** [open stage 6 with the NPU selected](https://yorkerhodes3.github.io/teardown-3D/client/?stage=6&part=npu-region), choose **Inside this block**, then **AI Engine tile**. Trace one matrix output from board RAM to tile-local memory, vector arithmetic and an output buffer. The same action opens a Zen 5 core, Radeon compute unit or I/O read-and-return schematic. These are sourced functional explanations, not die photographs or live activity. Text view includes the same blocks and directed paths. The orientation cue on the assembled desktop explains why the bench turns to the underside before showing the cover and SSD.
+
+The [schematic graph](sims/halo-shared/architecture.mjs) contains stable logical node and edge IDs, their physical parents and the static example paths. Update hardware facts and source records in [the device definition](sims/halo-shared/device-data.mjs); do not infer a SKU's layout or tile count from a family reference. The [architecture review sheet](docs/halo-architecture.jpg) shows all four entries, the nested tile and the phone layout.
+
 ## Featured: Lenovo AI rack teardown
 
 **[▶ Open the live, interactive Lenovo server rack demo](https://yorkerhodes3.github.io/teardown-3D/)**

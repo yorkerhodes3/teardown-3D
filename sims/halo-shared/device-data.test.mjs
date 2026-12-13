@@ -23,6 +23,13 @@ for (const [label, change, error] of [
   ['invalid connection endpoint', (d) => { d.connections[0].toId = 'missing'; }, /unknown part/],
   ['derived fact without calculation', (d) => { delete d.facts.find((fact) => fact.provenance === 'Derived').calculation; }, /calculation is required/],
   ['tour missing a stage', (d) => { d.tourSteps = d.tourSteps.filter((step) => step.stage !== 6); }, /does not visit stage 6/],
+  ['logical node colliding with a physical part ID', (d) => { d.architecture.nodes[0].id = 'memory-packages'; }, /unique stable schematic identifier/],
+  ['logical node without a physical parent', (d) => { d.architecture.nodes[0].partId = 'absent'; }, /unknown physical parent/],
+  ['edge with an unknown endpoint', (d) => { d.architecture.edges[0].to = 'absent'; }, /endpoints must be distinct existing nodes/],
+  ['graph edge not drawable in its view', (d) => { d.architecture.views[0].edges.push('zen-load'); }, /cannot draw both endpoints/],
+  ['a discontinuity in a worked example', (d) => { d.architecture.views.find(v => v.example).example.steps.splice(1, 1); }, /not a connected route/],
+  ['tile drill-down with an unknown target', (d) => { d.architecture.views[0].zoom.view = 'absent'; }, /unique detail view/],
+  ['architecture-family source offered as a product specification', (d) => { d.architecture.nodes[0].sourceIds = ['S-09']; }, /do not support the scope/],
 ]) {
   test(`rejects ${label}`, () => {
     assert.throws(() => validateDevice(copyAndChange(change)), error);

@@ -25,8 +25,8 @@ Teardown's client AI devices category gets its own page at `/client/`. It lets a
 take apart an AMD Ryzen AI Halo with the Ryzen AI Max+ PRO 495 and 192 GB of memory in
 3D, from the closed box to the processor package. Each part explains what it does, the
 processor and memory panels explain how the CPU, GPU, and NPU share one memory pool, and
-every fact says where it comes from. The page shares the repository's code with the rack
-examples, but none of their interface.
+every fact says where it comes from. The page shares the repository's code and teardown
+controls with the Lenovo example, but none of its rack-specific interface.
 
 ## 2. Goals and non-goals
 
@@ -161,7 +161,7 @@ There are no accounts and nobody signs in.
 | ID | Requirement | Story | Acceptance criteria |
 | --- | --- | --- | --- |
 | FR-34 | Explain the change of orientation **before** the bench turns, and retain the cue in the cover and storage views. | US-02, US-05 | At stages 0, 1 and 2, “Underside view — cover and SSD” explains that the Max+ 395 reference has four cover screws below the magnetic feet and the M.2 SSD behind the bottom cover (S-04). The turn is for visibility, not a required PRO 495 service procedure. Reduced-motion and text visitors get the same explanation. |
-| FR-35 | At stage 6, **Inside this block** opens a functional schematic for the selected NPU, CPU, GPU or I/O die/memory controller. | US-04, US-05, US-06 | Each view has selectable named blocks and directional connections. Selecting a representative AI Engine tile opens its internal view. Back/Close or Escape returns to the previous context without changing the physical stage or part. All seven existing stage IDs and physical-part links keep their meanings; there is no stage 7. |
+| FR-35 | At stage 6, **Inside this block** opens a functional schematic for the selected NPU, CPU, GPU or I/O die/memory controller. | US-04, US-05, US-06 | Each view has selectable named blocks and directional connections. Selecting a representative AI Engine tile opens its internal view. Back or Escape returns from the tile to the array; Close returns directly to the bench. No navigation inside a schematic changes the physical stage or selection. Existing links keep their meanings; there is no stage 7. |
 | FR-36 | Keep SKU facts, architecture-family roles and illustrative paths distinct. | US-04, US-05 | Label the diagrams “Architecture schematic,” not die photos, CAD, removable parts or exact routing. Cite the applicable AMD references. Unknown PRO 495 NPU tile count and positions remain unknown; repeated marks are not counts. See section 6.7 for required detail. |
 | FR-37 | Include one **static, illustrative NPU-targeted matrix multiply** using stable node and directed edge IDs. | US-04, US-08 | Trace weights and inputs from shared board RAM through transfer and tile-local storage to vector multiply/accumulate and an output buffer. Distinguish the control and data paths. Do not light up an NPU for a generic model or introduce timers, utilization, a simulated signal or a device connection. A later simulator may address these IDs without depending on drawing coordinates. |
 | FR-38 | Give each schematic a keyboard-, phone- and text-accessible equivalent. | US-06, US-08 | A visitor can inspect a block, identify what enters or leaves it, find the source and return to the opener. Without WebGL, Text view exposes all nodes, directed edges, evidence and the same ordered example; the tour must not advance behind a schematic. Unknown endpoints, duplicate IDs and a broken example path fail the build. |

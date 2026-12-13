@@ -1,5 +1,6 @@
 const PROVENANCE = new Set([
   'AMD specification',
+  'AMD architecture reference',
   'From Max+ 395 teardown',
   'Derived',
   'Illustrative',
@@ -26,9 +27,83 @@ const ids = (items, kind) => {
 
 const references = (item, field, known, required = false) => {
   const values = item[field];
-  if (required && (!Array.isArray(values) || values.length === 0)) fail(item.id, field, 'must name at least one source');
+  if (required && (!Array.isArray(values) || values.length === 0)) fail(item.id, field, 'must name at least one reference');
   for (const value of values || []) if (!known.has(value)) fail(item.id, field, `references unknown id "${value}"`);
 };
+
+function validateArchitecture(device, partIds, connectionIds, useSources, useFacts, checkScope) {
+  const graph = device.architecture;
+  for (const field of ['nodes', 'edges', 'views']) {
+    if (!Array.isArray(graph?.[field]) || !graph[field].length) fail(device.id, `architecture.${field}`, 'must be a nonempty list');
+  }
+  const nodeIds = ids(graph.nodes, 'node'), edgeIds = ids(graph.edges, 'edge'), viewIds = ids(graph.views, 'view');
+  const addressable = new Set([...partIds, ...connectionIds]);
+  for (const id of [...nodeIds, ...edgeIds, ...viewIds]) {
+    if (!/^[a-z][a-z0-9-]*$/.test(id) || addressable.has(id)) fail(id, 'id', 'must be a unique stable schematic identifier');
+    addressable.add(id);
+  }
+  for (const n of graph.nodes) {
+    if (!partIds.has(n.partId)) fail(n.id, 'partId', 'references an unknown physical parent');
+    if (!['AMD specification', 'AMD architecture reference', 'Illustrative'].includes(n.provenance)) fail(n.id, 'provenance', 'is unsupported');
+    if (!n.name || !n.scope || !n.description) fail(n.id, 'description', 'needs a name, scope and explanation');
+    if (!['memory', 'compute', 'control', 'transfer', 'array'].includes(n.kind)) fail(n.id, 'kind', 'is not a supported block symbol');
+    useSources(n);
+    checkScope(n);
+  }
+  for (const e of graph.edges) {
+    if (!nodeIds.has(e.from) || !nodeIds.has(e.to) || e.from === e.to) fail(e.id, 'endpoints', 'must be distinct existing nodes');
+    if (!['data', 'control', 'request', 'return'].includes(e.kind) || !e.description) fail(e.id, 'kind', 'needs a named payload and a supported direction type');
+  }
+  const edges = new Map(graph.edges.map(e => [e.id, e]));
+  const usedNodes = new Set(), usedEdges = new Set(), entryParts = new Set(), nested = new Set();
+  const packageStage = new Set(device.stages.find(s => s.index === 6)?.revealIds);
+  for (const view of graph.views) {
+    if (!view.title || !view.summary || (view.parts && (!view.tab || !view.parts.length))) fail(view.id, 'title', 'needs an accessible view and entry label');
+    for (const part of view.parts || []) {
+      if (!packageStage.has(part) || entryParts.has(part)) fail(view.id, 'parts', `requires an unambiguous stage-six entry for "${part}"`);
+      entryParts.add(part);
+    }
+    if (!view.rows?.length || !view.rows[0]?.length || view.rows.some(row => !Array.isArray(row) || row.length !== view.rows[0].length))
+      fail(view.id, 'rows', 'must be a nonempty rectangular grid');
+    if (view.enclosure && (!view.enclosure.label || !Number.isInteger(view.enclosure.firstRow) || view.enclosure.firstRow < 1 || view.enclosure.firstRow > view.rows.length))
+      fail(view.id, 'enclosure', 'must label a boundary inside the drawing');
+    const cells = view.rows.flat().filter(id => id !== null), visible = new Set(cells);
+    if (visible.size !== cells.length || !visible.has(view.focus)) fail(view.id, 'rows', 'must place each node once and include the default focus');
+    for (const id of visible) {
+      if (!nodeIds.has(id)) fail(view.id, 'rows', `references unknown node "${id}"`);
+      usedNodes.add(id);
+    }
+    references(view, 'edges', edgeIds, true);
+    if (new Set(view.edges).size !== view.edges.length) fail(view.id, 'edges', 'must draw each addressed connection only once');
+    if (!Array.isArray(view.factIds)) fail(view.id, 'factIds', 'must list product facts separately from architecture references');
+    for (const id of view.edges) {
+      const e = edges.get(id);
+      if (!visible.has(e.from) || !visible.has(e.to)) fail(view.id, 'edges', `cannot draw both endpoints of "${id}"`);
+      usedEdges.add(id);
+    }
+    if (view.zoom) {
+      const child = graph.views.find(v => v.id === view.zoom.view);
+      if (!visible.has(view.zoom.node) || !view.parts || !child || child.parts || nested.has(child.id))
+        fail(view.id, 'zoom', 'must connect a visible node to a unique detail view');
+      nested.add(child.id);
+    }
+    if (view.example) {
+      const {steps} = view.example;
+      if (!steps?.length) fail(view.id, 'example.steps', 'must trace at least one edge');
+      let end;
+      for (const id of steps) {
+        const e = edges.get(id);
+        if (!view.edges.includes(id) || (end && end !== e.from)) fail(view.id, 'example.steps', `is not a connected route at "${id}"`);
+        end = e.to;
+      }
+    }
+    useSources(view);
+    useFacts(view);
+  }
+  for (const v of graph.views) if (!v.parts && !nested.has(v.id)) fail(v.id, 'view', 'cannot be opened');
+  for (const id of nodeIds) if (!usedNodes.has(id)) fail(id, 'node', 'is unused');
+  for (const id of edgeIds) if (!usedEdges.has(id)) fail(id, 'edge', 'is unused');
+}
 
 export function validateDevice(device) {
   const sourceIds = ids(device.sources, 'source');
@@ -39,6 +114,20 @@ export function validateDevice(device) {
   const referencedFacts = new Set(device.factIds || []);
   const referencedSources = new Set();
   references(device, 'factIds', factIds);
+  const useSources = item => {
+    references(item, 'sourceIds', sourceIds, true);
+    item.sourceIds.forEach(id => referencedSources.add(id));
+  };
+  const useFacts = item => {
+    references(item, 'factIds', factIds);
+    for (const id of item.factIds || []) referencedFacts.add(id);
+  };
+  const checkScope = item => {
+    const scopes = item.provenance === 'AMD specification' ? ['PRO 495', 'Both']
+      : item.provenance === 'AMD architecture reference' ? ['Architecture family'] : null;
+    if (scopes && !device.sources.some(s => item.sourceIds?.includes(s.id) && scopes.includes(s.covers)))
+      fail(item.id, 'sourceIds', `do not support the scope "${item.provenance}"`);
+  };
 
   if (device.stages.length !== 7 || [...stageIds].sort().some((stage, i) => stage !== i))
     fail(device.id, 'stages', 'must define indices 0 through 6 exactly once');
@@ -46,12 +135,13 @@ export function validateDevice(device) {
   for (const source of device.sources) {
     if (!/^https:\/\//.test(source.url)) fail(source.id, 'url', 'must use HTTPS');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(source.checkedOn)) fail(source.id, 'checkedOn', 'must be an ISO date');
-    if (!['PRO 495', 'Max+ 395', 'Both'].includes(source.covers)) fail(source.id, 'covers', 'is unsupported');
+    if (!['PRO 495', 'Max+ 395', 'Both', 'Architecture family'].includes(source.covers)) fail(source.id, 'covers', 'is unsupported');
   }
 
   for (const fact of device.facts) {
     if (!PROVENANCE.has(fact.provenance)) fail(fact.id, 'provenance', 'is unsupported');
     references(fact, 'sourceIds', sourceIds, ['AMD specification', 'From Max+ 395 teardown'].includes(fact.provenance));
+    checkScope(fact);
     for (const sourceId of fact.sourceIds || []) referencedSources.add(sourceId);
     if (fact.provenance === 'Derived') {
       if (!fact.calculation) fail(fact.id, 'calculation', 'is required for derived facts');
@@ -111,6 +201,9 @@ export function validateDevice(device) {
     for (const sourceId of connection.sourceIds || []) referencedSources.add(sourceId);
   }
 
+  if (!device.undersideCue?.title || !device.undersideCue.description) fail(device.id, 'undersideCue', 'requires a pre-turn explanation');
+  useSources(device.undersideCue);
+  validateArchitecture(device, partIds, connectionIds, useSources, useFacts, checkScope);
   for (const fact of factIds) if (!referencedFacts.has(fact)) fail(fact, 'references', 'is unused');
   for (const source of sourceIds) if (!referencedSources.has(source)) fail(source, 'references', 'is unused');
 
