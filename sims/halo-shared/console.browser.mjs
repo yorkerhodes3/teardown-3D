@@ -4,28 +4,52 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {mkdir,readFile} from 'node:fs/promises';
 import path from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 import {CHROMIUM,CHROMIUM_ARGS,DIST,OUT,playwright} from '../../paths.mjs';
 import {device} from './device-data.mjs';
 
 const file=path.join(DIST,'halo-live.html'), html=await readFile(file);
+const engine=process.argv.find(arg=>arg.startsWith('--engine='))?.slice(9) || 'chromium';
+assert.ok(['chromium','firefox','webkit'].includes(engine),`Unsupported browser engine: ${engine}`);
 const server=createServer((req,res)=>{
   if(req.url.split('?')[0]!=='/client/'){res.writeHead(404).end();return;}
   res.writeHead(200,{'Content-Type':'text/html'}).end(html);
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url=`http://127.0.0.1:${server.address().port}/client/`;
-let browser;
-try {
-  // Give GPU-less CI runners a known WebGL 2 renderer. This is a functional
-  // check, not the integrated-GPU performance qualification.
-  const args=process.env.CI ? [...CHROMIUM_ARGS,'--use-angle=swiftshader','--enable-unsafe-swiftshader'] : CHROMIUM_ARGS;
-  browser=await playwright().chromium.launch({executablePath:CHROMIUM,args});
+const auditAccessibility=process.argv.includes('--a11y');
+const violations=[], manualReview=new Set();
+
+async function audit(page, state) {
+  if (!auditAccessibility) return;
+  if (!(await page.evaluate(()=>typeof window.axe==='object'))) {
+    await page.addScriptTag({path:fileURLToPath(import.meta.resolve('axe-core/axe.min.js'))});
+  }
+  const result=await page.evaluate(async()=>{
+    const {violations,incomplete}=await window.axe.run(document,{
+      runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']},resultTypes:['violations','incomplete'],
+    });
+    return {
+      violations:violations.map(v=>({id:v.id,count:v.nodes.length,examples:v.nodes.slice(0,3).map(n=>({target:n.target,why:n.failureSummary}))})),
+      incomplete:incomplete.map(v=>v.id),
+    };
+  });
+  violations.push(...result.violations.map(v=>({state,...v})));
+  result.incomplete.forEach(rule=>manualReview.add(rule));
+  console.log(`WCAG 2.1 A/AA · ${state}: ${result.violations.length} violated rules; manual review: ${result.incomplete.join(', ') || 'none flagged'}`);
+}
+
+async function checkBench(browser) {
   const context=await browser.newContext({viewport:{width:1366,height:768},reducedMotion:'reduce'});
   const page=await context.newPage();page.setDefaultTimeout(7000);
-  const errors=[], requests=[];
-  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));
-  await page.goto(url);
+  const errors=[], requests=[], sockets=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  context.on('request',r=>requests.push([r.resourceType(),r.url()]));
+  page.on('websocket',s=>sockets.push(s.url()));
+  const rackInput=new URL(url);
+  rackInput.searchParams.set('riskUrl',url+'unused-risk.json');
+  rackInput.searchParams.set('risk',Buffer.from(JSON.stringify([{match:'kind:memory',level:'high',reason:'QA fixture'}])).toString('base64url'));
+  await page.goto(rackInput.href);
   const frames=()=>page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});
   const stage=i=>page.locator(`#stage-nav button:nth-child(${i+1})`).click();
   const sel=id=>page.locator(`[data-part-id="${id}"]`).click();
@@ -39,9 +63,22 @@ try {
     images.push([name,bytes.toString('base64')]);
   }
   await page.waitForSelector('#leader-layer button:visible');await frames();
+  await page.evaluate(()=>window.postMessage({type:'teardown-risk', signals:[{match:'kind:memory',level:'high',reason:'QA fixture'}]},location.origin));
+  await frames();
+  assert.equal(await page.locator('#parts-list [aria-pressed=true]').count(),0);
+  assert.equal(await page.evaluate(()=>typeof window.TEARDOWN),'undefined');
+  await audit(page,'assembled desktop');
   assert.equal(await page.locator('#tour-toggle').textContent(),'Start tour');
   assert.match(await page.locator('#underside-cue').textContent(), /Next: Underside view — cover and SSD.*Max\+ 395/);
   assert.match(await page.locator('#underside-cue a').getAttribute('href'), /techpowerup/);
+  const levelSlider=page.getByRole('slider',{name:'Teardown level',exact:true});
+  await levelSlider.focus();await page.keyboard.press('End');await assertStage(6);
+  assert.match(await levelSlider.getAttribute('aria-valuetext'),/6.*Inside the processor/);
+  await page.keyboard.press('Home');await assertStage(0);
+  const speedSlider=page.getByRole('slider',{name:'Speed',exact:true});
+  await speedSlider.focus();await page.keyboard.press('ArrowRight');
+  assert.equal(await speedSlider.getAttribute('aria-valuetext'),'1.5×');
+  await page.keyboard.press('ArrowLeft');
   for(const s of device.stages){
     await stage(s.index);await frames();await assertStage(s.index);
     assert.equal(await page.locator('#stage-notice').isVisible(),s.index>=3);
@@ -53,7 +90,7 @@ try {
   await sel('npu-region');
   const parentURL=page.url();
   await opener.focus();await page.keyboard.press('Enter');
-  const tile=schematic.getByRole('button',{name:'Open AI Engine tile'});
+  const tile=schematic.getByRole('button',{name:/AI Engine tile.*Open tile/i});
   await frames();await beat('architecture-npu-array');
   await tile.focus();await page.keyboard.press('Enter');
   assert.equal(await schematic.locator('h2').textContent(),'Inside one AI Engine tile');
@@ -79,6 +116,7 @@ try {
     assert.ok(await schematic.locator('.arch-wires g path').evaluateAll(paths=>paths.every(p=>p.getTotalLength()>3)));
   }
   await beat('phone-architecture-npu-tile');
+  await audit(page,'tile schematic at 360 px');
   await schematic.locator('[data-node-id="xdna-output"]').click();
   assert.ok(await schematic.locator('.arch-inspect').evaluate(el=>el===document.activeElement));
   assert.match(await schematic.locator('.arch-inspect').textContent(),/not a separate physical block/);
@@ -129,6 +167,21 @@ try {
   await page.click('#labels-toggle');await frames();
   assert.equal(await page.locator('#leader-layer button:visible').count(),0);
   await page.click('#labels-toggle');await page.click('#isolate-toggle');
+  const panel=page.locator('#part-panel');
+  const unknown=panel.locator('.fact').filter({hasText:'PRO 495 memory package count and density'});
+  assert.match(await unknown.innerText(),/Unknown.*Evidence rechecked:/s);
+  assert.ok((await unknown.innerText()).includes(`Evidence rechecked: ${device.facts.find(f=>f.id==='f-memory-unknown').checkedOn}`));
+  const record=unknown.getByRole('button',{name:/View source record S-04:/});
+  await record.focus();await page.keyboard.press('Enter');
+  assert.ok(await page.locator('#source-S-04').evaluate(el=>el===document.activeElement));
+  assert.match(await page.locator('#source-S-04').innerText(),/Covers Max\+ 395/);
+  await audit(page,'source record dialog');
+  await page.keyboard.press('Escape');assert.ok(await record.evaluate(el=>el===document.activeElement));
+  await sel('cpu-dies');
+  const evidence=panel.locator('details.derivation');
+  await evidence.locator('summary').click();
+  assert.deepEqual(await evidence.locator('.fact > .provenance').allTextContents(),['AMD specification','From Max+ 395 teardown']);
+  await stage(5);await sel('memory-packages');
   for(const name of ['Front','Side','Top','Rear','Auto']){
     const b=page.locator('#camera-buttons button',{hasText:name});await b.click();await frames();assert.equal(await b.getAttribute('aria-pressed'),'true');
   }
@@ -151,6 +204,7 @@ try {
   await page.setViewportSize({width:390,height:844});await frames();
   assert.ok(await page.locator('#part-picker').isVisible());
   await beat('phone-processor-and-memory');
+  await audit(page,'memory inspector at 390 px');
   for(const width of [390,360]){
     await page.setViewportSize({width,height:844});await frames();
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal phone overflow');
@@ -169,9 +223,18 @@ try {
   }
   await page.goto(url+'?stage=wrong');await assertStage(0);
   assert.match(await page.locator('#link-message').textContent(),/Unknown stage/);
+  const state=await context.storageState({indexedDB:true});
+  assert.equal(state.cookies.length,0);
+  assert.ok(state.origins.every(o=>!o.localStorage.length && !o.indexedDB?.length));
+  assert.equal(await page.evaluate(()=>sessionStorage.length),0);
+  assert.deepEqual(await page.evaluate(()=>caches.keys()),[]);
+  assert.equal(await page.evaluate(async()=>(await navigator.serviceWorker.getRegistrations()).length),0);
   await page.goto(pathToFileURL(file).href+'#stage=5&part=memory-packages');await assertStage(5);
   await page.locator('#part-picker').selectOption('ssd');assert.match(page.url(),/#stage=5&part=ssd/);
-  assert.deepEqual(errors,[]);assert.ok(requests.every(u=>u.startsWith(url)||u.startsWith('file:')),'unexpected network request');
+  assert.deepEqual(errors,[]);
+  assert.deepEqual(sockets,[],'unexpected WebSocket');
+  const files=new Set([url,pathToFileURL(file).href]);
+  assert.deepEqual(requests.filter(([type,u])=>type!=='document'||!files.has(u.split(/[?#]/)[0])),[],'unexpected subresource or risk request');
   const normal=await browser.newContext({viewport:{width:1200,height:720}});
   const tour=await normal.newPage();
   await tour.clock.install({time:new Date('2026-01-01T00:00:00Z')});
@@ -191,7 +254,12 @@ try {
   await tour.clock.fastForward(26000);
   assert.equal(await tour.locator('#tour-toggle').textContent(),'Start tour');
   assert.equal(await tour.locator('#stage-number').textContent(),'06');
+  // close() queues a native close event. Start the idle interval only after
+  // the app's close listener has run, not after dispatching the button click.
+  await tour.locator('#architecture-dialog').evaluate(el=>el.addEventListener('close',()=>el.dataset.testClosed='yes',{once:true}));
   await tour.getByRole('button',{name:'Close schematic'}).dispatchEvent('click');
+  await tour.clock.runFor(64);
+  await tour.locator('#architecture-dialog[data-test-closed=yes]').waitFor({state:'attached',timeout:5000});
   await tour.clock.fastForward(25001);assert.equal(await tour.locator('#tour-toggle').textContent(),'Stop tour');
   await tour.locator('#tour-toggle').dispatchEvent('click');await tour.clock.fastForward(30000);
   assert.equal(await tour.locator('#tour-toggle').textContent(),'Start tour');
@@ -201,9 +269,33 @@ try {
   assert.notEqual(Number(await tour.locator('#level').inputValue()),startLevel,'explode/assemble transport must move continuously');
   await tour.locator('#play-bench').dispatchEvent('click');const paused=await tour.locator('#level').inputValue();
   await tour.clock.fastForward(1200);assert.equal(await tour.locator('#level').inputValue(),paused);
+  await normal.close();await context.close();
+}
+
+async function checkFallbacks(browser) {
+  const noJs=await browser.newContext({javaScriptEnabled:false,viewport:{width:360,height:800}});
+  const scriptless=await noJs.newPage();
+  await scriptless.goto(url);
+  const notice=scriptless.locator('noscript main');
+  assert.ok(await notice.isVisible());
+  assert.match(await notice.innerText(),/AMD Ryzen AI Halo.*needs JavaScript.*Not affiliated with AMD.*Not repair guidance/s);
+  await noJs.close();
+  const context=await browser.newContext({reducedMotion:'reduce'});
   const fallback=await context.newPage();
   await fallback.addInitScript(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return type==='webgl2'?null:get.call(this,type,...args);};});
-  await fallback.goto(url);assert.ok(await fallback.locator('#text-view').isVisible());
+  await fallback.goto(url+'?stage=5&part=memory-packages');
+  assert.ok(await fallback.locator('#text-view').isVisible());
+  assert.match(await fallback.locator('#webgl-status').innerText(),/3D is unavailable/);
+  assert.ok(await fallback.locator('#text-memory-packages').evaluate(el=>el===document.activeElement));
+  assert.match(await fallback.locator('#text-memory-packages').innerText(),/Unknown.*Evidence rechecked:/s);
+  assert.equal(await fallback.locator('#text-view .model-link:visible').count(),0);
+  await audit(fallback,'no-WebGL text view');
+  const jump=fallback.getByRole('combobox',{name:'Jump to stage or part'});
+  await jump.selectOption('text-stage-0');
+  await jump.selectOption('text-ssd');
+  assert.ok(await fallback.locator('#text-ssd').evaluate(el=>el===document.activeElement));
+  assert.equal(new URL(fallback.url()).searchParams.get('part'),'ssd');
+  assert.equal(new URL(fallback.url()).searchParams.get('stage'),'2');
   assert.equal(await fallback.locator('#text-view .text-part').count(),device.parts.length);
   assert.match(await fallback.locator('#text-stage-0 .underside-cue').textContent(),/Next: Underside view/);
   for(const v of device.architecture.views){
@@ -213,7 +305,35 @@ try {
       v.rows.flat().filter(Boolean).map(id=>device.architecture.nodes.find(n=>n.id===id).name));
     if(v.example)assert.deepEqual(await section.locator('.arch-steps li').evaluateAll(lis=>lis.map(li=>li.dataset.edgeId)),v.example.steps);
   }
-  console.log(`Desktop, projected picks, camera, tour, schematics, share links, mobile, offline and WebGL fallback passed.${stills?` Review: ${dir}/stages.jpg`:''}`);
+  await fallback.goto(url+'?stage=invalid');assert.match(await fallback.locator('#link-message').innerText(),/Showing stage 0/);
+  await context.close();
+}
+
+let browser;
+try {
+  const chromium = engine === 'chromium';
+  const measure = process.argv.includes('--measure');
+  if (measure && !chromium) throw new Error('--measure requires Chromium compositor tracing');
+  // Software rendering is a functional CI check, not an integrated-GPU pass.
+  const baseArgs = measure ? [] : CHROMIUM_ARGS;
+  const args=process.env.CI ? [...baseArgs,'--use-angle=swiftshader','--enable-unsafe-swiftshader'] : baseArgs;
+  const executablePath=process.env.HALO_BROWSER_EXECUTABLE || (chromium ? CHROMIUM : undefined);
+  browser=await playwright()[engine].launch({headless:!process.argv.includes('--headed'),executablePath,...(chromium && {args})});
+  if (measure) {
+    const {measureBench} = await import('./measure.browser.mjs');
+    await measureBench(browser,url,html.length);
+  } else {
+    await checkFallbacks(browser);
+    console.log(`${engine} ${browser.version()}: JavaScript-disabled page and WebGL-unavailable text navigation passed.`);
+    if (!process.argv.includes('--fallbacks-only')) {
+      await checkBench(browser);
+      console.log(`${engine} ${browser.version()}: 3D bench, schematics, evidence, keyboard, touch layout, links, privacy and offline checks passed.`);
+    }
+    if (auditAccessibility) {
+      assert.deepEqual(violations,[],JSON.stringify(violations,null,2));
+      console.log(`Automated accessibility checks passed; this is not screen-reader sign-off. Manual review flags: ${[...manualReview].join(', ') || 'none'}.`);
+    }
+  }
 } finally {
   if(browser)await browser.close();
   await new Promise(resolve=>server.close(resolve));

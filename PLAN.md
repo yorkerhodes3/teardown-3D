@@ -159,6 +159,57 @@ independently. M2a uses this same workflow; no new runtime service is required.
 - **Release:** meet every checkbox in specification section 11, including rechecking
   sources within 30 days and an unaided newcomer completing the happy path.
 
+### 8.1 M3 qualification evidence
+
+**2026-12-13, v0.4.2: partial, not M3/M4 sign-off.** Candidate HTML: **848,872 bytes**; SHA-256
+`a9b1982db2c3854b99bb1802a18e3abbeaaec42f7cd691b0a00609f64a13a7c8`.
+The generated rack page retains the previous SHA-256
+`b24384d129b83c4f7f112b20569748b1e4c275673eedf1fdd133fe37b9891a43`.
+Tests used isolated profiles on Ubuntu 24.04 x86-64, Node 26.13.0 and Playwright 1.58.2.
+
+| Gate | Candidate evidence | What it does **not** establish |
+| --- | --- | --- |
+| Source scope and freshness | All nine source records dated Dec 12–13. T-015 is documented in [specification §7.4](SPECIFICATION.md#74-pro-495-parts-inventory). The publisher rejects impossible/future source dates and warns, without failing, at **31** UTC calendar days. Mixed-configuration derivations expose each input and citation in both views. | Fresh metadata is not new physical evidence for the 495. |
+| Browser behavior | Full bench, geometry picks, cameras, stages, links, sources, tour handoff, mobile layout, offline and fallback paths on **Chrome for Testing 159.0.8154.59, Google Chrome 158.0.8127.88, Microsoft Edge 159.0.4402.55 and 158.0.4370.61** (Linux current/prior majors at review). Supplemental: Playwright Firefox 146.0.1 and Linux WebKit 26.0 on a virtual display. | Playwright Gecko/WebKit are **not** the current/prior branded Firefox and Safari releases; 360/390 CSS px is not testing iOS Safari or Android Chrome. |
+| Accessibility | Keyboard-named sliders report actual stage/speed; evidence dialogs restore focus; text-only stage/part links keep their destination. Real JS-disabled document and forced no-WebGL text paths exercised. axe-core 4.14.1 WCAG 2.0/2.1 A/AA tags: zero automated violations on desktop assembled, phone memory inspector, phone tile schematic, source dialog and no-WebGL text states. [Bench](docs/halo-stages.jpg) and [schematic](docs/halo-architecture.jpg) render sheets reviewed. | The checker flags some contrast for human review; no screen-reader user or WCAG conformance attestation. |
+| Privacy and separation | On the exercised 3D path, the only HTTP/file requests were document navigations. No WebSockets, cookies, local/session storage, IndexedDB databases, service-worker registrations or Cache Storage entries observed. Rack risk parameters/messages were inert. Source links are user-initiated. 60 data/artifact/rack tests passed. | This is observed application behavior, not a claim about vendor sites a visitor chooses to open. |
+| Performance diagnostic | Three fresh, uncached contexts at **10 Mbit/s**, 1366×768, DPR 1, Chrome 158/SwiftShader: assembled **2.791 / 2.072 / 1.979 s**; median orbit **9.2 / 9.0 / 9.3 FPS**. See method below. Camera-only orbit now reuses the stationary bench shadow; part movement and spinning fans invalidate it. | **Software renderer, not the named integrated GPU.** Below the 30 FPS target here. Neither a reference-device pass nor evidence that a specific laptop passes or fails. |
+
+Build and reproduce:
+
+```sh
+node sims/halo-shared/validate-data.mjs
+node sims/build.mjs halo-live lenovo-live
+node --test sims/halo-shared/*.test.mjs sims/lenovo-shared/bom-format.test.mjs sims/lenovo-shared/presets.test.mjs
+CHROMIUM=/path/to/chrome node sims/halo-shared/console.browser.mjs --a11y --stills
+# Use the installed matching Playwright engines; --fallbacks-only is explicitly NOT a 3D pass.
+node sims/halo-shared/console.browser.mjs --engine=firefox --headed
+node sims/halo-shared/console.browser.mjs --engine=webkit --headed
+```
+
+**Reference-laptop protocol (T-029):** nominate the laptop and record OS, integrated
+GPU/driver, browser version, power mode and display configuration. Use the same built
+HTML, close other workloads, and run `CHROMIUM=/path/to/chrome node sims/halo-shared/console.browser.mjs --measure --headed`
+with `CI` **unset**. Confirm that the reported renderer is the intended integrated
+GPU, not software or a discrete GPU. The QA runner serves a loopback-only fixture
+and prints results locally; the published app contains no measuring or reporting code.
+It measures navigation to the first compositor screenshot matching the settled
+assembled canvas (center crop, mean RGB difference <10/255), with cache disabled,
+1,250,000 B/s and no added latency. In a separate trace without screenshots it
+drags continuously for four seconds, verifies that the projected parts moved, and
+computes FPS from median **presented-frame** intervals. Record all three runs,
+not the best one. Investigate any load above 3 s or median below 30 FPS.
+
+**Human/device protocol (T-030/T-031):** record actual browser/OS/AT versions.
+Use keyboard and a screen reader to enter a stage, inspect memory, open/close a
+source record and the NPU tile, return to the same part, and use Text view.
+Check contrast over the rendered scene, visible focus, announcements, touch targets
+and real mobile gestures. For the [concept success criteria](CONCEPT-IDEA.md#5-what-success-looks-like),
+ask three unfamiliar target users to open the desktop, inspect storage, and return
+to assembled without hints (all three within three minutes); separately, at least
+two must explain CPU/GPU/NPU roles and shared memory unprompted. Record anonymous
+aggregate outcomes and defects, not personal data. No user trial is claimed here.
+
 ## 9. Risks
 
 | Risk | Likelihood / impact | Mitigation | Trigger |

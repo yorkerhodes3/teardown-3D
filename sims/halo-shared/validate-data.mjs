@@ -1,5 +1,6 @@
 import {device} from './device-data.mjs';
 import {validateDevice} from './validate.mjs';
 
-validateDevice(device);
-console.log(`Validated ${device.id}: ${device.parts.length} parts, ${device.stages.length} stages, ${device.sources.length} sources`);
+const asOf = new Date().toISOString().slice(0, 10);
+validateDevice(device, {asOf});
+console.log(`Validated ${device.id} as of ${asOf} UTC: ${device.parts.length} parts, ${device.stages.length} stages, ${device.sources.length} sources`);
