@@ -12,6 +12,8 @@ Scrub the teardown level, play it forward or back, orbit or pinch to zoom, pick 
 
 The [schematic graph](sims/halo-shared/architecture.mjs) contains stable logical node and edge IDs, their physical parents and the static example paths. Update hardware facts and source records in [the device definition](sims/halo-shared/device-data.mjs); do not infer a SKU's layout or tile count from a family reference. The [architecture review sheet](docs/halo-architecture.jpg) shows all four entries, the nested tile and the phone layout.
 
+**M3 candidate (v0.4.2):** [inspect the memory packages](https://yorkerhodes3.github.io/teardown-3D/client/?stage=5&part=memory-packages). A source number opens its dated record; the publisher link opens the original. The PRO 495's 192 GB capacity is specified, but the count and density of its physical packages are still unknown. When updating evidence, set `checkedOn` only after reopening the source and checking the claim for the right configuration. `node sims/halo-shared/validate-data.mjs` warns after 30 UTC calendar days without changing the saved page. [M3 results and remaining device/human checks](PLAN.md#81-m3-qualification-evidence).
+
 ## Featured: Lenovo AI rack teardown
 
 **[▶ Open the live, interactive Lenovo server rack demo](https://yorkerhodes3.github.io/teardown-3D/)**

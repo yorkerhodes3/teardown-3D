@@ -10,7 +10,7 @@
 | Field | Value |
 | --- | --- |
 | Status | Approved by @yorkerhodes3, 2026-12-12 |
-| Version | v0.4, revision 3: inside the processor blocks (page v0.4.1) |
+| Version | v0.4, revision 3: inside the processor blocks; M3 candidate page v0.4.2 |
 | Concept doc | [CONCEPT-IDEA.md](CONCEPT-IDEA.md), approved 2026-12-12 |
 | Author | @yorkerhodes3, with Copilot drafting assistance |
 | Reviewer | @yorkerhodes3 |
@@ -285,6 +285,7 @@ connected sequence of those edge IDs, not a second hand-written graph.
 | provenance | enum | yes | section 7.2 |
 | sourceIds | list of Source ids | conditional | required for "AMD specification" and "From Max+ 395 teardown"; a "Derived" fact relies on its inputs' sources |
 | calculation | text and input Fact ids | conditional | required for "Derived" (FR-20) |
+| checkedOn | UTC calendar date | no | Date of an evidence recheck, shown with the fact. For “Unknown”, the links identify sources checked, not proof of a physical layout. |
 | upTo | boolean | no | true for vendor maximum figures (FR-22) |
 
 Facts are attached through the ordered `factIds` lists on the Device, Parts, and
@@ -369,7 +370,9 @@ Each part has exactly one role: `enclosure`, `fastener`, `board`, `storage`, `me
 `storage`, `network`, `power`, and `cooling` match the model-work roles in concept
 section 4.4.
 
-### 7.4 PRO 495 parts inventory (T-005 result, checked 2026-12-12)
+### 7.4 PRO 495 parts inventory
+
+Initial T-005 inventory: 2026-12-12. T-015 hardware-evidence recheck: 2026-12-13.
 
 | Part | Role | Drawn | PRO 495 status | Sources |
 | --- | --- | --- | --- | --- |
@@ -396,6 +399,18 @@ section 4.4.
 Rows naming several items become one part per item and role: the ports are four parts
 (three USB-C ports, `io`; the USB-C power input, `power`; Ethernet, `network`; HDMI, `io`),
 and the I/O die is one `io-die` part with three child region parts.
+
+**T-015 result — count and density still unknown (2026-12-13).** For the exact Halo,
+S-02 lists **192 GB LPDDR5x-8533** and S-03 lists the **256-bit** memory interface;
+the processor's three-die count is not a DRAM package count. AMD's
+[192 GB launch overview](https://www.amd.com/en/blogs/2026/meet-the-next-amd-ryzen-ai-halo.html)
+and the [PRO 495 retail configuration](https://www.microcenter.com/product/717068/amd-ryzen-ai-halo-developer-platform-with-ryzen-ai-max-pro-495-processor-linux-os)
+also report capacity, not board-level package density or count. The board and package
+markings in S-04 are for the **128 GB Max+ 395**: eight 128 Gbit packages. A targeted
+search for teardown/PCB or package markings on the 192 GB AMD-branded PRO 495
+did not establish a matching board. Do not divide 192 GB by eight, transfer a
+different vendor's board layout, or treat a product listing as a teardown. Reopen
+OQ-03 on an identifiable PRO 495 board photo with readable markings or a board BOM.
 
 **Sources** (initial inventory checked 2026-12-12; architecture references checked 2026-12-13):
 
@@ -479,11 +494,11 @@ A row naming several parts defines one connection per part.
 ## 11. Definition of done (for v0.4)
 
 - [ ] All Must stories implemented and demonstrated
-- [ ] Published at `/client/`, with `/` and `/lenovo-live.html` unchanged and rack tests passing
+- [x] Candidate published at `/client/`, with `/` and `/lenovo-live.html` unchanged and rack tests passing (not M4 sign-off)
 - [ ] Concept success criteria met: learning, navigation, evidence honesty, and category
   separation (the mockup criteria belong to its later iteration)
-- [ ] Device data validation passes, and every source was checked within 30 days of publishing
-- [ ] README explains the client page, where its data lives, and how to update sources
+- [x] Candidate device data validation passes, and all nine displayed source records were checked within 30 days of publishing (recheck again for release)
+- [x] README explains the client page, where its data lives, and how to update sources
 - [ ] No secrets, trackers, or third-party requests
 - [ ] A person who has never seen it can complete the happy path unaided
 
@@ -493,7 +508,7 @@ A row naming several parts defines one connection per part.
 | --- | --- | --- | --- |
 | OQ-01 | Resolved in part: [AMD's user guide](https://developer.amd.com/playbooks/user-guide/) states that all connectivity is on the rear and provides labeled front and rear diagrams. Verify exact relative positions against the diagram when modeling; label any unsupported detail illustrative. | Maintainer | Before building stage 0 |
 | OQ-02 | Which integrated-graphics laptop is the performance reference, and what quality levels are needed? | Maintainer | `PLAN.md` |
-| OQ-03 | What are the PRO 495's memory package count and density, and does anything else inside differ from the Max+ 395? Until a source is found, FR-19 labels apply. | Maintainer | Recheck before publishing |
+| OQ-03 | PRO 495 memory package count/density and other unconfirmed internal differences remain unknown. T-015 completed a dated recheck (section 7.4); this does not resolve the hardware question. | Maintainer | Recheck when matching evidence appears or a source is due for review |
 | OQ-04 | What implementation timebox and weekly availability apply? No features are to be cut; adjust the schedule or seek another decision if capacity is insufficient. | Maintainer | Plan review |
 | OQ-05 | Where will the master hub live, and how will rack links be preserved? | Maintainer | Backlog T-050, after v0.4 |
 

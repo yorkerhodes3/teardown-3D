@@ -185,7 +185,7 @@ export function createSchematics(dialog, device, {make, appendFacts, appendSourc
       const cell = button('', () => zoom ? render(views.get(v.zoom.view)) : inspect(id, true), 'arch-node');
       cell.style.gridArea = `${y + 1} / ${x + 1}`;
       cell.dataset.nodeId = id;
-      cell.setAttribute('aria-label', zoom ? `Open ${n.name}` : `Inspect ${n.name}`);
+      cell.title = zoom ? 'Open the representative tile schematic' : 'Inspect this function and its connections';
       const glyph = zoom ? tileExcerpt() : make('i', `arch-symbol ${n.kind}`);
       glyph.setAttribute('aria-hidden', 'true');
       cell.append(glyph, make('strong', '', n.name), make('small', '', zoom ? 'Open tile →' : n.scope));

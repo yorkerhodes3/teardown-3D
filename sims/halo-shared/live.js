@@ -55,8 +55,8 @@ export function startHalo() {
                 <button type="button" id="previous-stage" aria-label="Previous teardown stage">Previous</button>
                 <button type="button" id="next-stage" aria-label="Next teardown stage">Next</button>
               </div>
-              <label>Teardown level <output id="level-value" for="level"></output><input id="level" type="range" min="0" max="6" step=".01" value="0"></label>
-              <label>Speed <output id="speed-value" for="speed">1×</output><input id="speed" type="range" min="0" max="4" value="2" step="1"></label>
+              <div class="range-control"><label for="level">Teardown level</label> <span id="level-value" aria-hidden="true"></span><input id="level" type="range" min="0" max="6" step=".01" value="0"></div>
+              <div class="range-control"><label for="speed">Speed</label> <span id="speed-value" aria-hidden="true">1×</span><input id="speed" type="range" min="0" max="4" value="2" step="1" aria-valuetext="1×"></div>
             </section>
           </aside>
           <section class="halo-model" aria-label="Interactive 3D model">
@@ -76,7 +76,7 @@ export function startHalo() {
             <section class="console-card inspect-card"><h2 class="eyebrow">Inspect</h2>
               <label class="picker">Choose a component<select id="part-picker"></select></label>
               <details id="part-sheet" open><summary>Component details</summary>
-                <div id="part-panel" class="part-panel" aria-live="polite" aria-label="Part details"></div>
+                <section id="part-panel" class="part-panel" aria-live="polite" aria-label="Part details"></section>
               </details>
             </section>
             <section class="console-card parts-section" aria-labelledby="parts-heading">
@@ -89,8 +89,8 @@ export function startHalo() {
               <h2 class="eyebrow">Overlays</h2><div class="button-row">
                 <button id="labels-toggle" aria-pressed="true">Labels</button>
                 <button id="isolate-toggle" aria-pressed="false" disabled>Isolate</button>
-                <button id="fan-toggle" aria-pressed="false" aria-label="Fan animation">Fans</button></div>
-              <small>Animation only - not airflow or fan speed</small>
+                <button id="fan-toggle" aria-pressed="false" aria-describedby="fan-note">Fans</button></div>
+              <small id="fan-note">Animation only - not airflow or fan speed</small>
             </section>
           </aside>
         </div>
@@ -149,30 +149,27 @@ export function startHalo() {
     if(url.href!==location.href)history.replaceState(null,'',url);
   }
 
-  function appendSourceLinks(parent, sourceIds) {
+  function appendSourceLinks(parent, sourceIds, label = 'Sources: ') {
     if (!sourceIds?.length) return;
     const line = make('p', 'source-links');
-    line.append(make('strong', '', 'Sources: '));
+    line.append(make('strong', '', label));
     sourceIds.forEach((id, index) => {
       const source = sourceById.get(id);
       if (!source) return;
       if (index) line.append(document.createTextNode(', '));
-      const link = make('a', '', `${source.id} - ${source.publisher}`);
+      const record = make('button', 'source-record', source.id);
+      record.type = 'button';
+      record.dataset.sourceId = id;
+      record.setAttribute('aria-label', `View source record ${id}: ${source.title}`);
+      record.setAttribute('aria-haspopup', 'dialog');
+      const link = make('a', '', source.publisher);
       link.href = source.url;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
-      line.append(link);
+      link.setAttribute('aria-label', `Open ${source.title} on ${source.publisher}`);
+      line.append(record, document.createTextNode(' · '), link);
     });
     parent.append(line);
-  }
-
-  function sourceIdsForFact(fact, seen = new Set()) {
-    if (!fact || seen.has(fact.id)) return [];
-    seen.add(fact.id);
-    return [...new Set([
-      ...(fact.sourceIds || []),
-      ...(fact.inputFactIds || []).flatMap((id) => sourceIdsForFact(factById.get(id), seen)),
-    ])];
   }
 
   function appendFact(parent, factId) {
@@ -183,8 +180,15 @@ export function startHalo() {
     value.append(make('strong', '', `${fact.label}: `));
     value.append(document.createTextNode(fact.value));
     item.append(value, make('p', 'provenance', fact.provenance));
-    if (fact.calculation) item.append(make('p', 'calculation', fact.calculation));
-    appendSourceLinks(item, sourceIdsForFact(fact));
+    if (fact.checkedOn) item.append(make('p', '', `Evidence rechecked: ${fact.checkedOn}`));
+    if (fact.calculation) {
+      item.append(make('p', 'calculation', fact.calculation));
+      const inputs = make('details', 'derivation');
+      inputs.append(make('summary', '', 'Inputs and their provenance'));
+      appendFacts(inputs, fact.inputFactIds);
+      item.append(inputs);
+    }
+    appendSourceLinks(item, fact.sourceIds, fact.provenance === 'Unknown' ? 'Sources checked: ' : 'Sources: ');
     parent.append(item);
   }
 
@@ -200,7 +204,7 @@ export function startHalo() {
     button.type = 'button';
     button.addEventListener('click', () => {
       if (textMode) {
-        byId(`text-${part.id}`).focus();
+        focusText(byId(`text-${part.id}`));
         return;
       }
       selectPart(part.id);
@@ -314,6 +318,7 @@ export function startHalo() {
       currentStage=index;renderStages();saveAddress();
     }
     byId('level').value=String(level);byId('level-value').textContent=`${level.toFixed(2)} / 6`;
+    byId('level').setAttribute('aria-valuetext', `${level.toFixed(2)} of 6: ${device.stages[index].name}`);
     byId('previous-stage').disabled=level<=0;byId('next-stage').disabled=level>=6;
     if(transport?.mode!=='play')byId('play-bench').textContent=level>=6?'Assemble':'Explode';
     scene?.setLevel(level,instant,speed);
@@ -381,10 +386,10 @@ export function startHalo() {
     const button = make('button', 'part-button', part.name);
     button.type = 'button';
     button.dataset.partId = part.id;
-    button.setAttribute('aria-label',part.name);
     const key={'AMD specification':'AMD','From Max+ 395 teardown':'395','Illustrative':'Ill.'}[part.countProvenance] || part.countProvenance;
     const qty=make('small','',`${part.count}× · ${key}`);
     qty.title=`Drawn count: ${part.count} (${part.countProvenance})`;
+    button.setAttribute('aria-description', qty.title);
     button.append(qty);
     picker.add(new Option(part.name,part.id));
     button.setAttribute('aria-pressed', 'false');
@@ -396,7 +401,8 @@ export function startHalo() {
   byId('next-stage').onclick=()=>setStage(Math.floor(level)+1);
   byId('level').oninput=e=>setStage(Number(e.target.value),true);
   byId('speed').oninput=e=>{
-    speed=speeds[Number(e.target.value)];byId('speed-value').textContent=`${speed}×`;transport.speed(speed);
+    speed=speeds[Number(e.target.value)];byId('speed-value').textContent=`${speed}×`;
+    e.target.setAttribute('aria-valuetext',`${speed}×`);transport.speed(speed);
   };
   byId('labels-toggle').onclick=()=>{
     labels=!labels;byId('labels-toggle').setAttribute('aria-pressed',String(labels));scene.overlays(labels,fans);
@@ -418,6 +424,10 @@ export function startHalo() {
     if (clear) container.replaceChildren();
     for (const source of device.sources) {
       const article = make('article', 'source-entry');
+      if (container.id === 'sources-content') {
+        article.id = `source-${source.id}`;
+        article.tabIndex = -1;
+      }
       article.append(make('h3', '', `${source.id}: ${source.title}`));
       article.append(make('p', '', `${source.publisher} | Checked ${source.checkedOn} | Covers ${source.covers}`));
       const link = make('a', '', source.url);
@@ -429,6 +439,12 @@ export function startHalo() {
     }
   }
   renderSources(byId('sources-content'));
+  app.addEventListener('click', event => {
+    const record = event.target.closest('button[data-source-id]');
+    if (!record) return;
+    sourcesDialog.showModal();
+    byId(`source-${record.dataset.sourceId}`).focus();
+  });
 
   const provenanceList = byId('provenance-help');
   for (const [label, meaning] of PROVENANCE_HELP) {
@@ -440,6 +456,7 @@ export function startHalo() {
   function appendTextPart(parent, part) {
     const article = make('article', 'text-part');
     article.id=`text-${part.id}`;article.tabIndex=-1;
+    article.dataset.textPart=part.id;
     article.append(make('h3', '', part.name));
     article.append(make('p', 'part-role', `Role: ${part.role}; drawn count ${part.count}: ${part.countProvenance}; position: ${part.positionProvenance}`));
     article.append(make('p', '', part.description));
@@ -473,6 +490,15 @@ export function startHalo() {
     parent.append(article);
   }
 
+  function focusText(target) {
+    if (target.dataset.textPart) selectPart(target.dataset.textPart);
+    if (target.dataset.textStage !== undefined) {
+      selectPart(null);
+      setStage(Number(target.dataset.textStage),true);
+    }
+    target.focus();
+  }
+
   function renderTextView() {
     textView.replaceChildren();
     textView.append(make('h2', '', 'Text equivalent'));
@@ -482,10 +508,11 @@ export function startHalo() {
     for(const s of device.stages)jump.add(new Option(`Stage ${s.index}: ${s.name}`,`text-stage-${s.index}`));
     for(const p of device.parts)jump.add(new Option(p.name,`text-${p.id}`));
     jump.add(new Option('Architecture schematics', 'text-architecture'));
-    jump.onchange=()=>{if(jump.value)byId(jump.value).focus();};textView.append(jump);
+    jump.onchange=()=>{if(jump.value)focusText(byId(jump.value));};textView.append(jump);
     for (const stage of device.stages) {
       const article = make('article', 'text-stage');
       article.id=`text-stage-${stage.index}`;article.tabIndex=-1;
+      article.dataset.textStage=String(stage.index);
       article.append(make('h3', '', `Stage ${stage.index}: ${stage.name}`));
       article.append(make('p', '', stage.caption));
       if (stage.index <= 2) {
@@ -596,10 +623,10 @@ export function startHalo() {
     byId('interactive-view').hidden = true;
     for(const button of textView.querySelectorAll('.model-link'))button.hidden=true;
     setTextMode(true);
-    return;
   }
   setStage(entry.stage,true);
   if(entry.part)selectPart(entry.part);
-  if(entry.invalid)notify('Unknown stage or component. Showing the assembled desktop.');
-  transport.init(entry.linked);
+  if(entry.invalid)notify('Unknown stage or component. Showing stage 0.');
+  if (scene) transport.init(entry.linked);
+  else if (entry.linked) byId(entry.part ? `text-${entry.part}` : `text-stage-${entry.stage}`).focus();
 }

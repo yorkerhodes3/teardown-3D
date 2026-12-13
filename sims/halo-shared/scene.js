@@ -18,10 +18,10 @@ function makeLeaders(layer, onPick) {
     const dot = document.createElementNS(svg.namespaceURI,'circle');
     dot.setAttribute('r','2.3'); svg.append(line,dot);
     const button = document.createElement('button');
-    button.className='bench-label'; button.type='button';
+    button.className='bench-label'; button.type='button';button.hidden=true;
     button.textContent=compactNames[part.id] || part.name;
     const role=document.createElement('small'); role.textContent=part.role; button.append(role);
-    button.setAttribute('aria-label',`Inspect ${part.name}`); button.dataset.label=part.id;
+    button.title=`Inspect ${part.name}`; button.dataset.label=part.id;
     button.onclick=()=>onPick(part.id); layer.append(button);
     return [part.id,{line,dot,button}];
   }));
@@ -59,6 +59,9 @@ export function createHaloScene(canvas, layer, onPick) {
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
   renderer.outputColorSpace=T.SRGBColorSpace; renderer.toneMapping=T.NeutralToneMapping;
   renderer.shadowMap.enabled=true; renderer.shadowMap.type=T.PCFShadowMap;
+  // The desk and light don't move with the camera. Reuse the light-space
+  // shadow map during orbit, but redraw it whenever a part moves or isolates.
+  renderer.shadowMap.autoUpdate=false;
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(33,1,.025,40);
   const sun=new T.DirectionalLight('#fff8ed',2.45);
   sun.position.set(-2.8,5,3.8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
@@ -93,7 +96,7 @@ export function createHaloScene(canvas, layer, onPick) {
   const drawLabels=makeLeaders(layer,onPick);
   const ray=new T.Raycaster(), point=new T.Vector3(), aim=new T.Vector3();
   let level=0, target=0, from=0, since=0, duration=0, selected=null, view='Auto', isolate=false, labels=true, fans=false;
-  let running=true, dirty=true, needsFrame=true, orbit=false, raf=0, w=0, h=0, previous=0, flight=null;
+  let running=true, dirty=true, poseDirty=true, needsFrame=true, orbit=false, raf=0, w=0, h=0, previous=0, flight=null;
   function queueFrame(){
     if(!raf && running && !document.hidden) raf=requestAnimationFrame(frame);
   }
@@ -197,14 +200,20 @@ export function createHaloScene(canvas, layer, onPick) {
     if(!running || document.hidden || !w || !h)return;
     const k=duration?Math.min(1,(t-since)/duration):1;
     if(dirty || level!==target || flight) {
-      level=lerp(from,target,smooth(k));pose();
+      const next=lerp(from,target,smooth(k));
+      if (poseDirty || next!==level) {
+        level=next;pose();poseDirty=false;renderer.shadowMap.needsUpdate=true;
+      }
       if(needsFrame && !orbit)positionCamera(t);
       camera.updateMatrixWorld();
       projectLabels(); dirty=false;
       if(k===1 && !flight)needsFrame=false;
     }
     const item=parts.get('fans'), spinning=fans && item.root.visible;
-    if(spinning)for(const rotor of item.rotors)rotor.rotation.y+=Math.min(.06,(t-previous)/1000)*5;
+    if(spinning){
+      for(const rotor of item.rotors)rotor.rotation.y+=Math.min(.06,(t-previous)/1000)*5;
+      renderer.shadowMap.needsUpdate=true;
+    }
     previous=t;
     renderer.render(scene,camera);
     if(spinning || k<1 || flight)queueFrame();
@@ -246,9 +255,9 @@ export function createHaloScene(canvas, layer, onPick) {
       from=level;target=value;since=performance.now();duration=instant || motion.matches?0:Math.min(1300,620/speed);
       reframe(!instant && orbit);
     },
-    select(id,isolated){const change=id!==selected || isolate!==isolated;selected=id;isolate=isolated;if(change)reframe(true);},
+    select(id,isolated){const change=id!==selected || isolate!==isolated;selected=id;isolate=isolated;if(change){poseDirty=true;reframe(true);}},
     camera(name){view=name;reframe(true);},
-    overlays(show,spin){labels=show;fans=spin;invalidate();},
+    overlays(show,spin){if (labels!==show) poseDirty=true;labels=show;fans=spin;invalidate();},
     active(on){running=on;if(on)resize();else if(raf){cancelAnimationFrame(raf);raf=0;}},
   };
 }

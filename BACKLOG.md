@@ -14,7 +14,7 @@
 | Field | Value |
 | --- | --- |
 | Last groomed | 2026-12-13 |
-| Current milestone | M3: release qualification; the v0.4.1 stage-six architecture increment is in [PR #9](https://github.com/yorkerhodes3/teardown-3D/pull/9) |
+| Current milestone | M3: v0.4.2 candidate. Available lab checks complete; hardware and human gates remain open (T-023). See [qualification evidence and protocols](PLAN.md#81-m3-qualification-evidence). |
 | Concept | [CONCEPT-IDEA.md](CONCEPT-IDEA.md), v0.4 revision 4, approved |
 | Specification | [SPECIFICATION.md](SPECIFICATION.md), v0.4 revision 3; original approval #4 and requested FR-34 to FR-38 addendum |
 | Plan | [PLAN.md](PLAN.md), original approval #5; M2a requested 2026-12-13 |
@@ -35,8 +35,7 @@
 
 | ID | Task | Ref | Size | Status | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
-| T-015 | Recheck PRO 495 internals against available sources | OQ-03, FR-19 | S | todo | Recheck available source material; update the inventory if confirmed, otherwise preserve "Unknown" and its check date. |
-| T-023 | Complete M3 release qualification | Plan M3, OQ-02 | L | todo | Browser/assistive-technology matrix, integrated-GPU benchmark, source freshness and unfamiliar tester; Chromium visual checks are not a substitute. |
+| T-023 | Complete M3 release qualification | Plan M3, OQ-02 | L | blocked | T-015/T-028 cover the evidence recheck and available lab gates. Requires T-029 (reference laptop), T-030 (remaining browsers/AT) and T-031 (unfamiliar users). Do not promote the candidate to M4 on lab evidence alone. |
 
 ## 🧊 Later - ideas, nice-to-haves, out-of-scope-for-now
 
@@ -90,7 +89,9 @@ Each source emits the T-061 contract, so the T-063 view is reused unchanged.
 
 | ID | Task | Blocked by | Since | Who can unblock |
 | --- | --- | --- | --- | --- |
-| - | None yet | - | - | - |
+| T-029 | Measure actual integrated-GPU first-visible time and orbit FPS | No maintainer-nominated integrated-graphics laptop (OQ-02); software rendering is not a substitute | 2026-12-13 | Maintainer names the laptop; device operator runs the three-trial protocol in PLAN §8.1 and supplies results. |
+| T-030 | Finish browser, screen-reader and manual contrast checks | Actual current/prior branded Firefox and Safari, real iOS Safari/Android Chrome and representative AT sessions not qualified here | 2026-12-13 | Maintainer/device testers record versions, keyboard and touch outcomes, announcements, contrast and remaining defects. |
+| T-031 | Observe the unaided newcomer and learning tasks | No unfamiliar human participants in this session | 2026-12-13 | Maintainer and volunteer testers; record anonymous completion times and comprehension counts per concept §5. |
 
 T-070 to T-074 will block on device access if no suitable hardware is available. The mockup (T-060 to T-066) needs no hardware.
 
@@ -120,6 +121,8 @@ T-070 to T-074 will block on device access if no suitable hardware is available.
 | T-025 | Built the XDNA array and representative tile, with stable IDs for the static RAM-to-result matrix example | FR-35 to FR-37 | 2026-12-13 | #9 |
 | T-026 | Added a Zen 5 core, Radeon compute unit and I/O request/reply paths, separating board memory from local memories | FR-35 to FR-37 | 2026-12-13 | #9 |
 | T-027 | Checked the five schematics on the seven-stage bench: keyboard/phone, paused tour, text/no-WebGL, connected paths, source scope and artifact size | FR-38 | 2026-12-13 | #9 |
+| T-015 | Rechecked the PRO 495 system and CPU specs, announcement, retail listing and 395 teardown. PRO 495 package count/density remain **Unknown**; the dated finding is visible in both views and spec §7.4. | OQ-03, FR-19 | 2026-12-13 | [#10](https://github.com/yorkerhodes3/teardown-3D/pull/10) |
+| T-028 | Completed the runnable M3 checks: source-age and provenance gates, real fallbacks, keyboard and accessibility audit, privacy, browser runs, byte budget and software-renderer diagnostic. Evidence and limits in PLAN §8.1. | T-023, FR-18–FR-20, FR-23–FR-26, FR-32, FR-38 | 2026-12-13 | [#10](https://github.com/yorkerhodes3/teardown-3D/pull/10) |
 
 ---
 

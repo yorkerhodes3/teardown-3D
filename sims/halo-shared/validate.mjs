@@ -105,7 +105,17 @@ function validateArchitecture(device, partIds, connectionIds, useSources, useFac
   for (const id of edgeIds) if (!usedEdges.has(id)) fail(id, 'edge', 'is unused');
 }
 
-export function validateDevice(device) {
+const calendarDay = (id, field, value) => {
+  const ms = Date.parse(`${value}T00:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(ms) || new Date(ms).toISOString().slice(0, 10) !== value)
+    fail(id, field, 'must be a real ISO calendar date');
+  return ms / 86_400_000;
+};
+
+// Only the publisher supplies a date. Opening a saved HTML file later must
+// neither audit against the visitor's clock nor make a network request.
+export function validateDevice(device, {asOf, warn = console.warn} = {}) {
+  const buildDay = asOf === undefined ? undefined : calendarDay('build', 'asOf', asOf);
   const sourceIds = ids(device.sources, 'source');
   const factIds = ids(device.facts, 'fact');
   const partIds = ids(device.parts, 'part');
@@ -122,31 +132,37 @@ export function validateDevice(device) {
     references(item, 'factIds', factIds);
     for (const id of item.factIds || []) referencedFacts.add(id);
   };
-  const checkScope = item => {
-    const scopes = item.provenance === 'AMD specification' ? ['PRO 495', 'Both']
-      : item.provenance === 'AMD architecture reference' ? ['Architecture family'] : null;
+  const checkScope = (item, provenance = item.provenance) => {
+    const scopes = provenance === 'AMD specification' ? ['PRO 495', 'Both']
+      : provenance === 'AMD architecture reference' ? ['Architecture family']
+      : provenance === 'From Max+ 395 teardown' ? ['Max+ 395', 'Both'] : null;
     if (scopes && !device.sources.some(s => item.sourceIds?.includes(s.id) && scopes.includes(s.covers)))
-      fail(item.id, 'sourceIds', `do not support the scope "${item.provenance}"`);
+      fail(item.id, 'sourceIds', `do not support the scope "${provenance}"`);
   };
 
-  if (device.stages.length !== 7 || [...stageIds].sort().some((stage, i) => stage !== i))
+  if (device.stages.length !== 7 || device.stages.some((stage, i) => stage.index !== i))
     fail(device.id, 'stages', 'must define indices 0 through 6 exactly once');
 
   for (const source of device.sources) {
     if (!/^https:\/\//.test(source.url)) fail(source.id, 'url', 'must use HTTPS');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(source.checkedOn)) fail(source.id, 'checkedOn', 'must be an ISO date');
+    const day = calendarDay(source.id, 'checkedOn', source.checkedOn);
+    if (buildDay !== undefined) {
+      if (day > buildDay) fail(source.id, 'checkedOn', `cannot postdate the build (${asOf})`);
+      if (buildDay - day > 30) warn(`Halo source ${source.id}: checked ${source.checkedOn} (${buildDay - day} days ago); recheck before release.`);
+    }
     if (!['PRO 495', 'Max+ 395', 'Both', 'Architecture family'].includes(source.covers)) fail(source.id, 'covers', 'is unsupported');
   }
 
   for (const fact of device.facts) {
     if (!PROVENANCE.has(fact.provenance)) fail(fact.id, 'provenance', 'is unsupported');
+    if (fact.checkedOn !== undefined) calendarDay(fact.id, 'checkedOn', fact.checkedOn);
     references(fact, 'sourceIds', sourceIds, ['AMD specification', 'From Max+ 395 teardown'].includes(fact.provenance));
     checkScope(fact);
     for (const sourceId of fact.sourceIds || []) referencedSources.add(sourceId);
     if (fact.provenance === 'Derived') {
       if (!fact.calculation) fail(fact.id, 'calculation', 'is required for derived facts');
       references(fact, 'inputFactIds', factIds, true);
-    }
+    } else if (fact.inputFactIds?.length) fail(fact.id, 'inputFactIds', 'are only valid for a derived fact');
   }
 
   const revealed = new Set();
@@ -167,6 +183,8 @@ export function validateDevice(device) {
     if (!PROVENANCE.has(part.countProvenance) || !PROVENANCE.has(part.positionProvenance))
       fail(part.id, 'provenance', 'must label count and position');
     references(part, 'sourceIds', sourceIds, [part.countProvenance, part.positionProvenance].some((p) => ['AMD specification', 'From Max+ 395 teardown'].includes(p)));
+    checkScope(part, part.countProvenance);
+    checkScope(part, part.positionProvenance);
     references(part, 'factIds', factIds);
     for (const factId of part.factIds || []) referencedFacts.add(factId);
     if (part.serviceabilityFactId) referencedFacts.add(part.serviceabilityFactId);
@@ -197,14 +215,26 @@ export function validateDevice(device) {
     if (!PROVENANCE.has(connection.provenance)) fail(connection.id, 'provenance', 'is unsupported');
     references(connection, 'factIds', factIds);
     references(connection, 'sourceIds', sourceIds, ['AMD specification', 'From Max+ 395 teardown'].includes(connection.provenance));
+    checkScope(connection);
     for (const factId of connection.factIds || []) referencedFacts.add(factId);
     for (const sourceId of connection.sourceIds || []) referencedSources.add(sourceId);
   }
 
   if (!device.undersideCue?.title || !device.undersideCue.description) fail(device.id, 'undersideCue', 'requires a pre-turn explanation');
-  useSources(device.undersideCue);
+  useSources({id: 'undersideCue', ...device.undersideCue});
   validateArchitecture(device, partIds, connectionIds, useSources, useFacts, checkScope);
-  for (const fact of factIds) if (!referencedFacts.has(fact)) fail(fact, 'references', 'is unused');
+  const factById = new Map(device.facts.map(fact => [fact.id, fact]));
+  const resolving = new Set(), used = new Set();
+  function resolveFact(id) {
+    if (used.has(id)) return;
+    if (resolving.has(id)) fail(id, 'inputFactIds', 'contains a circular derivation');
+    resolving.add(id);
+    for (const input of factById.get(id).inputFactIds || []) resolveFact(input);
+    resolving.delete(id);
+    used.add(id);
+  }
+  for (const id of referencedFacts) resolveFact(id);
+  for (const id of factIds) if (!used.has(id)) fail(id, 'references', 'is unused');
   for (const source of sourceIds) if (!referencedSources.has(source)) fail(source, 'references', 'is unused');
 
   const tourStages = new Set();

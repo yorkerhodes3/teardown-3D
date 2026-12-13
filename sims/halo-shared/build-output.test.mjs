@@ -13,7 +13,7 @@ test('Halo build emits its title, description, and no-JavaScript fallback', asyn
   assert.match(html, /This page needs JavaScript for the interactive view/);
   assert.match(html, /Not affiliated with AMD\./);
   assert.doesNotMatch(html, /<script[^>]+src=/i);
-  assert.ok((await stat(file)).size <= 1024 * 1024, 'built HTML must be no larger than 1 MB');
+  assert.ok((await stat(file)).size <= 1_000_000, 'built HTML must be no larger than 1 MB');
 });
 
 test('Halo build includes the configured device and the text-view control', () => {
