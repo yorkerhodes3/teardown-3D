@@ -494,11 +494,11 @@ A row naming several parts defines one connection per part.
 ## 11. Definition of done (for v0.4)
 
 - [ ] All Must stories implemented and demonstrated
-- [ ] Published at `/client/`, with `/` and `/lenovo-live.html` unchanged and rack tests passing
+- [x] Candidate published at `/client/`, with `/` and `/lenovo-live.html` unchanged and rack tests passing (not M4 sign-off)
 - [ ] Concept success criteria met: learning, navigation, evidence honesty, and category
   separation (the mockup criteria belong to its later iteration)
-- [ ] Device data validation passes, and every source was checked within 30 days of publishing
-- [ ] README explains the client page, where its data lives, and how to update sources
+- [x] Candidate device data validation passes, and all nine displayed source records were checked within 30 days of publishing (recheck again for release)
+- [x] README explains the client page, where its data lives, and how to update sources
 - [ ] No secrets, trackers, or third-party requests
 - [ ] A person who has never seen it can complete the happy path unaided
 
