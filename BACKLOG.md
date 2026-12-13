@@ -6,7 +6,7 @@
 >
 > **Seeded early:** the concept was approved on 2026-12-12, and
 > [SPECIFICATION.md](SPECIFICATION.md) and [PLAN.md](PLAN.md) are approved.
-> `Now` holds M0 walking-skeleton work; `Later` parks requested work so it does not
+> `Now` holds the current milestone; `Later` parks requested work so it does not
 > expand v0.4. Refs point to [CONCEPT-IDEA.md](CONCEPT-IDEA.md) sections (`C4.2` means
 > section 4.2) or to specification IDs (`FR-xx`, `OQ-xx`). Regroom after the specification
 > and plan are approved.
@@ -14,10 +14,10 @@
 | Field | Value |
 | --- | --- |
 | Last groomed | 2026-12-13 |
-| Current milestone | M3: release qualification; desktop workbench and interaction parity delivered in #8 |
+| Current milestone | M3: release qualification; the v0.4.1 stage-six architecture increment is in [PR #9](https://github.com/yorkerhodes3/teardown-3D/pull/9) |
 | Concept | [CONCEPT-IDEA.md](CONCEPT-IDEA.md), v0.4 revision 4, approved |
-| Specification | [SPECIFICATION.md](SPECIFICATION.md), v0.4 review revision 2, approved (PR #4) |
-| Plan | [PLAN.md](PLAN.md), v0.4, approved (PR #5) |
+| Specification | [SPECIFICATION.md](SPECIFICATION.md), v0.4 revision 3; original approval #4 and requested FR-34 to FR-38 addendum |
+| Plan | [PLAN.md](PLAN.md), original approval #5; M2a requested 2026-12-13 |
 
 ---
 
@@ -66,7 +66,7 @@ and simulated; nothing reads the user's device. Comes after the static Halo tear
 
 | ID | Task | Ref | Why not now |
 | --- | --- | --- | --- |
-| T-060 | Specify the model-work flow view: phases, part roles, states, labels, scenarios, and failure handling | C4.4 | Next iteration after the static Halo teardown proves useful |
+| T-060 | Specify the model-work flow view: phases, part roles, states, labels, scenarios, and failure handling | C4.4, FR-37 | Reuse M2a's node/edge IDs; only an NPU-targeted scenario marks the NPU active. The static matrix example is not a simulator. |
 | T-061 | Codify a versioned, device-agnostic signal contract with a validator | C4.4 | Phase, per-role activity, flows, and rates, each with provenance (simulated, measured, derived, unavailable); check against documented outputs of candidate telemetry sources before freezing v1 |
 | T-062 | Build a deterministic simulator that emits contract samples from a device profile and a scenario | C4.4 | Profile derived from the device inventory; first-order model (compute-heavy prompt processing, memory-bandwidth-bound token generation); computed at load so `render(t)` stays pure |
 | T-063 | Visualize contract samples on the Halo model through a source interface | C4.4 | The view never imports the simulator; everything is labeled "Simulated - not your device, not a benchmark"; activity uses the accent, never red |
@@ -116,6 +116,10 @@ T-070 to T-074 will block on device access if no suitable hardware is available.
 | T-020 | Shipped the part panels, sources and complete text equivalent | US-03 to US-06 | 2026-12-12 | #7 |
 | T-021 | Matched desktop teardown navigation, camera, label/isolate, tour, sharing and animation-only fan controls without rack or telemetry inputs | US-09 to US-12 | 2026-12-13 | #8 |
 | T-022 | Corrected M1 visual drift, reviewed the rendered stages and physical selection targets, and credited the retained work in About and README | US-01 to US-06 | 2026-12-13 | #8 |
+| T-024 | Added a sourced pre-turn underside/cover/SSD cue to the bench and Text view | FR-34 | 2026-12-13 | #9 |
+| T-025 | Built the XDNA array and representative tile, with stable IDs for the static RAM-to-result matrix example | FR-35 to FR-37 | 2026-12-13 | #9 |
+| T-026 | Added a Zen 5 core, Radeon compute unit and I/O request/reply paths, separating board memory from local memories | FR-35 to FR-37 | 2026-12-13 | #9 |
+| T-027 | Checked the five schematics on the seven-stage bench: keyboard/phone, paused tour, text/no-WebGL, connected paths, source scope and artifact size | FR-38 | 2026-12-13 | #9 |
 
 ---
 

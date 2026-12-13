@@ -3,6 +3,7 @@ import {validateDevice} from './validate.mjs';
 import {createHaloScene} from './scene.js';
 import {readBenchLink} from './bench.mjs';
 import {createTransport} from './transport.js';
+import {createSchematics} from './schematic.js';
 
 const byId = (id) => document.getElementById(id);
 const make = (tag, className, text) => {
@@ -14,6 +15,7 @@ const make = (tag, className, text) => {
 
 const PROVENANCE_HELP = [
   ['AMD specification', 'Stated by AMD for the PRO 495 Halo or its processor.'],
+  ['AMD architecture reference', 'A documented architectural function, not confirmation of the layout or count on this PRO 495.'],
   ['From Max+ 395 teardown', 'Observed on a different configuration; not confirmed for the PRO 495.'],
   ['Derived', 'Calculated from cited input facts; the calculation is shown.'],
   ['Illustrative', 'Simplified geometry used to aid understanding.'],
@@ -59,12 +61,14 @@ export function startHalo() {
           </aside>
           <section class="halo-model" aria-label="Interactive 3D model">
             <div class="model-top"><span class="eyebrow">Desktop · assembly view</span>
+              <button type="button" id="inside-block" aria-haspopup="dialog" hidden>Inside this block</button>
               <button type="button" id="tour-toggle">Start tour</button>
               <button type="button" id="chrome-toggle" aria-pressed="false">Hide panels</button></div>
             <canvas id="halo-canvas" aria-label="AMD Ryzen AI Halo on the desktop work surface. Drag to orbit, scroll or pinch to zoom, or use the camera buttons."></canvas>
             <div id="leader-layer"><svg aria-hidden="true"></svg></div>
           </section>
-          <div class="stage-rail"><p id="stage-notice" class="stage-notice" role="note" hidden></p>
+          <div class="stage-rail"><div id="underside-cue" class="underside-cue" role="note"></div>
+            <p id="stage-notice" class="stage-notice" role="note" hidden></p>
             <nav id="stage-nav" class="stage-nav" aria-label="Teardown stages"></nav>
             <p class="bench-hint">Drag to orbit · Scroll to zoom · ← → stages · H panels</p>
           </div>
@@ -93,6 +97,7 @@ export function startHalo() {
         <section id="text-view" class="text-view" aria-label="Text equivalent" tabindex="-1" hidden></section>
       </main>
       <footer class="halo-footer">${device.disclaimerShort} <button id="footer-about">About &amp; credits</button></footer>
+      <dialog id="architecture-dialog" aria-labelledby="architecture-title"></dialog>
       <dialog id="sources-dialog" aria-labelledby="sources-title">
         <div class="dialog-heading"><h2 id="sources-title">Sources</h2><button type="button" data-close-dialog>Close</button></div>
         <div id="sources-content"></div>
@@ -116,6 +121,8 @@ export function startHalo() {
   const panel = byId('part-panel');
   const sourcesDialog = byId('sources-dialog');
   const aboutDialog = byId('about-dialog');
+  const architectureDialog = byId('architecture-dialog');
+  const schematics = createSchematics(architectureDialog, device, {make, appendSourceLinks, appendFacts});
   const stageButtons = [];
   let currentStage = 0;
   let level = 0, speed = 1, isolated = false, labels = true, fans = false, transport;
@@ -270,6 +277,9 @@ export function startHalo() {
     byId('stage-heading').textContent = stage.name;
     byId('stage-heading').setAttribute('aria-label',`Stage ${stage.index}: ${stage.name}`);
     byId('stage-caption').textContent = stage.caption;
+    const cue = byId('underside-cue');
+    cue.hidden = currentStage > 2;
+    if (!cue.hidden) renderUndersideCue(cue, currentStage);
     const notice = byId('stage-notice');
     notice.textContent = stage.notice || '';
     notice.hidden = !stage.notice;
@@ -277,7 +287,25 @@ export function startHalo() {
       button.setAttribute('aria-current',Number(button.dataset.stage)===currentStage?'step':'false');
     if (selectedPart && !stage.revealIds.includes(selectedPart.id)) selectPart(null);
     else if(!selectedPart)renderPartPanel(null);
+    updateInside();
   }
+
+  function renderUndersideCue(container, stage) {
+    const cue = device.undersideCue;
+    container.replaceChildren(make('strong', '', `${stage === 0 ? 'Next: ' : ''}${cue.title}. `), document.createTextNode(cue.description));
+    appendSourceLinks(container, cue.sourceIds);
+  }
+
+  function currentSchematic() {
+    return schematics.forPart(selectedPart?.id || device.tourSteps.find(step => step.stage === 6).partId);
+  }
+  function updateInside() {
+    byId('inside-block').hidden = currentStage !== 6 || !currentSchematic();
+  }
+  byId('inside-block').onclick = () => {
+    transport.input();
+    schematics.open(currentSchematic());
+  };
 
   function setStage(value, instant=false) {
     level=Math.max(0,Math.min(device.stages.length-1,value));
@@ -303,6 +331,7 @@ export function startHalo() {
     if(part)sheet.open=true;
     scene?.select(id,isolated);
     renderPartPanel(part);
+    updateInside();
     for (const button of partsList.querySelectorAll('button')) {
       button.setAttribute('aria-pressed', button.dataset.partId === id ? 'true' : 'false');
     }
@@ -420,6 +449,17 @@ export function startHalo() {
       appendFact(article, part.serviceabilityFactId);
     renderConnections(article, part);
     appendSourceLinks(article, part.sourceIds);
+    const schematic = schematics.forPart(part.id);
+    if (schematic) {
+      const read = make('button', 'text-link', `Read schematic: ${schematic.title}`);
+      read.type = 'button';
+      read.onclick = () => {
+        const section = byId(`text-map-${schematic.id}`);
+        section.open = true;
+        section.querySelector('summary').focus();
+      };
+      article.append(read);
+    }
     const selectButton = make('button', 'text-link model-link', `Select ${part.name} in the model`);
     selectButton.type = 'button';
     selectButton.addEventListener('click', () => {
@@ -441,12 +481,18 @@ export function startHalo() {
     jump.add(new Option('Jump to stage or part',''));
     for(const s of device.stages)jump.add(new Option(`Stage ${s.index}: ${s.name}`,`text-stage-${s.index}`));
     for(const p of device.parts)jump.add(new Option(p.name,`text-${p.id}`));
+    jump.add(new Option('Architecture schematics', 'text-architecture'));
     jump.onchange=()=>{if(jump.value)byId(jump.value).focus();};textView.append(jump);
     for (const stage of device.stages) {
       const article = make('article', 'text-stage');
       article.id=`text-stage-${stage.index}`;article.tabIndex=-1;
       article.append(make('h3', '', `Stage ${stage.index}: ${stage.name}`));
       article.append(make('p', '', stage.caption));
+      if (stage.index <= 2) {
+        const cue = make('div', 'underside-cue');
+        renderUndersideCue(cue, stage.index);
+        article.append(cue);
+      }
       if (stage.notice) article.append(make('p', 'stage-notice', stage.notice));
       const button = make('button', 'model-link', `View stage ${stage.index}`);
       button.type = 'button';
@@ -462,6 +508,7 @@ export function startHalo() {
     }
     textView.append(make('h2', '', 'Parts and connections'));
     for (const part of device.parts) appendTextPart(textView, part);
+    schematics.appendText(textView);
     textView.append(make('h2', '', 'Sources'));
     renderSources(textView, false);
     textView.append(make('p', 'halo-disclaimer', device.disclaimerFull));
@@ -481,7 +528,7 @@ export function startHalo() {
   byId('sources-open').addEventListener('click', () => sourcesDialog.showModal());
   byId('about-open').addEventListener('click', () => aboutDialog.showModal());
   byId('footer-about').onclick=()=>aboutDialog.showModal();
-  for(const dialog of [aboutDialog,sourcesDialog])dialog.addEventListener('close',()=>transport?.idle());
+  for(const dialog of [aboutDialog,sourcesDialog,architectureDialog])dialog.addEventListener('close',()=>transport?.idle());
   app.querySelectorAll('[data-close-dialog]').forEach((button) => {
     button.addEventListener('click', () => button.closest('dialog').close());
   });
@@ -502,7 +549,7 @@ export function startHalo() {
     }
   };
   transport=createTransport({steps:device.tourSteps,getLevel:()=>level,move:setStage,inspect:selectPart,motion,
-    blocked:()=>!scene || textMode || !!selectedPart || sourcesDialog.open || aboutDialog.open || document.hidden,
+    blocked:()=>!scene || textMode || !!selectedPart || sourcesDialog.open || aboutDialog.open || architectureDialog.open || document.hidden,
     changed(mode){
       byId('tour-toggle').textContent=mode==='tour'?'Stop tour':'Start tour';
       byId('tour-toggle').setAttribute('aria-pressed',String(mode==='tour'));
@@ -521,7 +568,7 @@ export function startHalo() {
   document.addEventListener('visibilitychange',()=>transport.input());
   document.addEventListener('keydown', (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-    if(!scene || textMode || sourcesDialog.open || aboutDialog.open)return;
+    if(!scene || textMode || sourcesDialog.open || aboutDialog.open || architectureDialog.open)return;
     if (event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
     if (event.key === 'ArrowLeft') {
       setStage(Math.ceil(level) - 1);

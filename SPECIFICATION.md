@@ -10,12 +10,12 @@
 | Field | Value |
 | --- | --- |
 | Status | Approved by @yorkerhodes3, 2026-12-12 |
-| Version | v0.4 (review revision 2) |
+| Version | v0.4, revision 3: inside the processor blocks (page v0.4.1) |
 | Concept doc | [CONCEPT-IDEA.md](CONCEPT-IDEA.md), approved 2026-12-12 |
 | Author | @yorkerhodes3, with Copilot drafting assistance |
 | Reviewer | @yorkerhodes3 |
-| Last updated | 2026-12-12 |
-| Backlog | T-010; T-005 results are in section 7.4 |
+| Last updated | 2026-12-13 |
+| Backlog | T-024 to T-027 extend US-02, US-04, US-05, US-06 and US-08; no change to the original sign-off |
 
 ---
 
@@ -25,8 +25,8 @@ Teardown's client AI devices category gets its own page at `/client/`. It lets a
 take apart an AMD Ryzen AI Halo with the Ryzen AI Max+ PRO 495 and 192 GB of memory in
 3D, from the closed box to the processor package. Each part explains what it does, the
 processor and memory panels explain how the CPU, GPU, and NPU share one memory pool, and
-every fact says where it comes from. The page shares the repository's code with the rack
-examples, but none of their interface.
+every fact says where it comes from. The page shares the repository's code and teardown
+controls with the Lenovo example, but none of its rack-specific interface.
 
 ## 2. Goals and non-goals
 
@@ -156,6 +156,16 @@ There are no accounts and nobody signs in.
 | FR-32 | Publishing shall stop when the device data is invalid, and warn when sources are due for a recheck. | US-08 | Given a missing provenance label, a reference to an unknown source, part, fact, or stage, a duplicate id, a derived fact without a calculation, an "AMD specification" or "From Max+ 395 teardown" item without a source, an "AMD specification" item citing only sources that cover the Max+ 395, a part that no stage reveals, a fact that nothing references, or tour steps that miss a stage, when the build runs, then it fails with a message naming the item and field; given a source last checked more than 30 days before the build, then the build warns but does not fail. |
 | FR-33 | Every part shall have a role from section 7.3 and its connections defined, even though v0.4 does not animate them. | US-08 | Given the device data, when it is validated, then every part has a role, and every connection names two existing parts and what flows between them. |
 
+### 5.8 Underside orientation and architecture schematics (revision 3)
+
+| ID | Requirement | Story | Acceptance criteria |
+| --- | --- | --- | --- |
+| FR-34 | Explain the change of orientation **before** the bench turns, and retain the cue in the cover and storage views. | US-02, US-05 | At stages 0, 1 and 2, “Underside view — cover and SSD” explains that the Max+ 395 reference has four cover screws below the magnetic feet and the M.2 SSD behind the bottom cover (S-04). The turn is for visibility, not a required PRO 495 service procedure. Reduced-motion and text visitors get the same explanation. |
+| FR-35 | At stage 6, **Inside this block** opens a functional schematic for the selected NPU, CPU, GPU or I/O die/memory controller. | US-04, US-05, US-06 | Each view has selectable named blocks and directional connections. Selecting a representative AI Engine tile opens its internal view. Back or Escape returns from the tile to the array; Close returns directly to the bench. No navigation inside a schematic changes the physical stage or selection. Existing links keep their meanings; there is no stage 7. |
+| FR-36 | Keep SKU facts, architecture-family roles and illustrative paths distinct. | US-04, US-05 | Label the diagrams “Architecture schematic,” not die photos, CAD, removable parts or exact routing. Cite the applicable AMD references. Unknown PRO 495 NPU tile count and positions remain unknown; repeated marks are not counts. See section 6.7 for required detail. |
+| FR-37 | Include one **static, illustrative NPU-targeted matrix multiply** using stable node and directed edge IDs. | US-04, US-08 | Trace weights and inputs from shared board RAM through transfer and tile-local storage to vector multiply/accumulate and an output buffer. Distinguish the control and data paths. Do not light up an NPU for a generic model or introduce timers, utilization, a simulated signal or a device connection. A later simulator may address these IDs without depending on drawing coordinates. |
+| FR-38 | Give each schematic a keyboard-, phone- and text-accessible equivalent. | US-06, US-08 | A visitor can inspect a block, identify what enters or leaves it, find the source and return to the opener. Without WebGL, Text view exposes all nodes, directed edges, evidence and the same ordered example; the tour must not advance behind a schematic. Unknown endpoints, duplicate IDs and a broken example path fail the build. |
+
 ## 6. Screens / interface
 
 ### 6.1 Client device page (`/client/`)
@@ -222,6 +232,20 @@ Provenance applies to what each stage shows; see section 7.4 for every part.
 Below 768 CSS pixels, FR-25 applies. The panel opens as a sheet over the lower part of
 the screen; the 3D view stays visible above it.
 
+### 6.7 Inside this block
+
+| Entry in the existing stage-six role map | What the schematic teaches |
+| --- | --- |
+| XDNA 2 NPU | An array of connected AI Engine tiles; open **one representative tile** to inspect its scalar processor, vector processor, program memory and local data memory. DMA moves data; tile links carry streams. A worked dot product shows where one matrix output entry comes from. The output buffer is a logical allocation, not an extra silicon unit. |
+| Zen 5 CPU dies | Start from the 16-core product and inspect one core: fetch/decode, integer and vector execution, load/store, private L1/L2 and L3 shared by a group of cores. Product cache capacities are totals, not per-core allocations. |
+| Radeon 8065S GPU | Start from the 40-CU product and inspect one representative compute unit: a wave of threads, parallel execution lanes, vector registers and workgroup-local data share (LDS). Neither the registers nor LDS are the shared system RAM. |
+| I/O die / memory controller | Follow a compute block's **read request** through the package interconnect and controller to LPDDR5x **on the board**, then follow **returned data** in the opposite direction. This is a cache-miss example, not a compulsory path for every access. |
+
+The device data owns a graph of stable node IDs (each tied to a physical parent),
+directed edge IDs with a named payload, and schematic views that reference them.
+The same board-memory node is reused across views. The tile example is an ordered,
+connected sequence of those edge IDs, not a second hand-written graph.
+
 ## 7. Data model
 
 ### 7.1 Entities
@@ -249,7 +273,7 @@ the screen; the 3D view stays visible above it.
 | publisher | string | yes | such as AMD or TechPowerUp |
 | url | string | yes | |
 | checkedOn | date | yes | last date a person confirmed the content |
-| covers | enum | yes | `PRO 495`, `Max+ 395`, or `Both` |
+| covers | enum | yes | `PRO 495`, `Max+ 395`, `Both`, or `Architecture family` (not SKU-specific) |
 
 #### Entity: `Fact`
 
@@ -330,6 +354,7 @@ the address (FR-29). Device data lives in the repository, with history in git.
 | Label | Meaning | Source required |
 | --- | --- | --- |
 | AMD specification | Stated by AMD for the PRO 495 Halo or the PRO 495 processor | Yes |
+| AMD architecture reference | A documented function in an AMD architecture family; not proof of PRO 495 floorplan, count or placement | Yes, family reference |
 | From Max+ 395 teardown | Seen in TechPowerUp's teardown of the Max+ 395 Halo; not confirmed for the PRO 495 | Yes |
 | Derived | Calculated from other facts; the calculation is shown | The inputs' sources |
 | Illustrative | Drawn to aid understanding; no source | No |
@@ -372,7 +397,7 @@ Rows naming several items become one part per item and role: the ports are four 
 (three USB-C ports, `io`; the USB-C power input, `power`; Ethernet, `network`; HDMI, `io`),
 and the I/O die is one `io-die` part with three child region parts.
 
-**Sources** (all checked 2026-12-12):
+**Sources** (initial inventory checked 2026-12-12; architecture references checked 2026-12-13):
 
 | ID | Source | Covers |
 | --- | --- | --- |
@@ -383,6 +408,10 @@ and the I/O die is one `io-die` part with three child region parts.
 | S-05 | [AMD Ryzen AI Halo with Ryzen AI Max+ 395](https://www.amd.com/en/products/processors/desktops/ryzen/ryzen-ai-halo/ryzen-ai-max-plus-395.html) | Max+ 395 |
 | S-06 | [AMD Ryzen AI Max+ 395 processor](https://www.amd.com/en/products/processors/laptop/ryzen/ai-300-series/amd-ryzen-ai-max-plus-395.html) | Max+ 395 |
 | S-07 | [AMD Ryzen AI Halo user guide, System Overview](https://developer.amd.com/playbooks/user-guide/) | Both; guide does not distinguish configuration-specific geometry |
+| S-08 | [TechPowerUp: exterior photos](https://www.techpowerup.com/review/amd-ryzen-ai-max-395-strix-halo-mini-pc/2.html) | Max+ 395 |
+| S-09 | [AMD XDNA architecture: Inside the Tile](https://www.amd.com/en/technologies/xdna.html) | Architecture family; tile functions, memories, transfers and interconnect |
+| S-10 | [AMD GPUOpen: RDNA Performance Guide](https://gpuopen.com/learn/rdna-performance-guide/) | Architecture family; waves, registers and LDS |
+| S-11 | [AMD Zen core architecture, Zen 5 tab and architecture white paper](https://www.amd.com/en/technologies/zen-core.html) | Architecture family; representative core and cache hierarchy |
 
 S-05 and S-06 show what the two configurations share: the same chassis, ports, TDP, three
 dies, 256-bit memory interface, and 40 GPU compute units. They support carrying the
@@ -489,6 +518,11 @@ may be used as port references, and an additional scan found AMD's labeled user 
 - [ ] Scope still fits the stated constraints, or the cuts are named
 
 **Verdict:** Approved by @yorkerhodes3 on 2026-12-12, with review decisions recorded above.
+
+**2026-12-13 addendum:** The maintainer requested that the underside cue, four
+stage-six drill-downs and static NPU example be specified, planned and built.
+This authorizes FR-34 to FR-38; it does not sign off release qualification or
+bring the deferred signal simulator or physical telemetry into scope.
 
 **Reviewer notes:** The reviewer supplied the three decisions, requested planning,
 and subsequently stated "specification approved." The checklist remains unchecked
