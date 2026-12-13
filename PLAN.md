@@ -8,10 +8,10 @@
 | Field | Value |
 | --- | --- |
 | Status | Approved by @yorkerhodes3, 2026-12-12 |
-| Specification | [v0.4 review revision 2](SPECIFICATION.md) |
+| Specification | [v0.4 revision 3, including the requested architecture increment](SPECIFICATION.md) |
 | Author | GitHub Copilot |
 | Reviewer | @yorkerhodes3 |
-| Last updated | 2026-12-12 |
+| Last updated | 2026-12-13 |
 
 ## 1. Approach
 
@@ -35,6 +35,8 @@ other devices, and common hub remain later backlog work, not part of this releas
 | D-06 | Tests | Node tests for data validation and Playwright/browser checks for behavior and deployment, supplemented by manual accessibility, visual and performance checks. | Automated checks alone cannot verify source fidelity or all accessibility needs. |
 | D-07 | Later signals | Keep stable part IDs and explicit roles/connections in the data, but do not build a simulator or live adapter in this release. | Building the future signal contract now would preempt the separate design in T-060-T-064. |
 | D-08 | Scope | Deliver all stories, including isolate, idle tour, sharing and fan animation; extend or replan rather than cut. | A cut order contradicts the review decision. |
+| D-09 | Logical drill-down | Keep the seven physical stages. Stage 6 opens a separate accessible architecture schematic; storage on the board, on-chip memories, and illustrative buffers have different labels. | Exploding another layer of “parts” would suggest a verified die floorplan or removable silicon. |
+| D-10 | Reusable addressing, not a signal implementation | Define stable nodes, parent part IDs, directed edges, evidence and ordered example edge IDs in the device definition. Render selectable diagrams and text from that graph; leave T-060 onward deferred. | Independent artwork and prose could drift or force the simulator to address pixels. |
 
 ## 3. Architecture
 
@@ -88,6 +90,7 @@ incomplete walking skeleton, not a claim that the v0.4 release is ready.
 | M0 - deployment skeleton | A clearly marked placeholder is reachable at `/client/`; `/client` resolves too, and both existing rack URLs still work from the same deployed artifact. No cross-category links or rack controls on the client. | US-07; FR-01, FR-04-FR-06 |
 | M1 - sourced anatomy | Show the PRO 495 identity and disclaimer, seven stages through package roles, and selectable parts and connections. Show the complete text equivalent from the same data, provenance, sources and the stages 3-6 notice. Compare port placement against AMD's guide and label unconfirmed geometry honestly. | US-01-US-06, US-08; FR-02-FR-03, FR-07-FR-26, FR-31-FR-33 |
 | M2 - complete interaction | Demonstrate camera views, orbit/zoom, labels, isolate, idle tour and handoff, deep links including invalid/copy-failure cases, and opt-in animation-only fans. Reduced motion and keyboard/text paths still work. | US-09-US-12; FR-27-FR-30, FR-24 |
+| M2a - inside the blocks (v0.4.1) | Explain the underside before movement. Build the sourced XDNA array/tile and one static matrix multiply first, then Zen 5, RDNA and I/O read/return maps. Review the rendered diagrams, text equivalence and ID integrity before M3. | FR-34-FR-38; backlog T-024 to T-027 |
 | M3 - release candidate | Demonstrate the full phone and desktop experience, no-WebGL and no-JS fallbacks, source freshness and data failures, size/performance, privacy and cross-browser/accessibility checks; address failures and document updates. | All US-01-US-12 and specification sections 8-11 |
 | M4 - v0.4 release | After review, merge and deploy both categories; show the unchanged rack at both old URLs and the complete client page at its own URL. An unfamiliar person completes the happy path. | All stories and definition of done |
 
@@ -96,7 +99,7 @@ validation and text equivalent rather than a 3D-only demonstration.
 
 ## 6. Sequence and dependencies
 
-`Plan review -> backlog grooming -> M0 -> M1 -> M2 -> M3 -> M4`.
+`Plan review -> backlog grooming -> M0 -> M1 -> M2 -> M2a -> M3 -> M4`.
 
 - M0 depends on Pages workflow access and a joint artifact; verify the current
   rack experience and tests before and after the change.
@@ -104,6 +107,12 @@ validation and text equivalent rather than a 3D-only demonstration.
   Recheck PRO 495-specific internals (T-015); if evidence is still unavailable,
   preserve the 395-derived/unknown labels rather than inventing details.
 - M2 depends on stable stage/part IDs and a working selection model from M1.
+- M2a reuses M2's stage and selection. T-024 (orientation) is independent;
+  T-025 establishes the graph and NPU tile example, T-026 adds the other three
+  paths, and T-027 checks the integrated result. Use native keyboard controls,
+  explicit arrow direction and a text equivalent without rendering WebGL. Check
+  stage/selection restoration, 360 px width, reduced motion, paused tour, offline
+  behavior and the 1 MB ceiling. Do not invent counts or use TOPS to infer layout.
 - M3 depends on a maintainer-nominated integrated-graphics reference laptop
   (OQ-02), access to the browser/device matrix, source rechecks within 30 days,
   and an unfamiliar tester. Record any unavailable environment as a release
@@ -123,7 +132,7 @@ path filters for all client inputs and tests, build both pages, validate the cli
 data, run relevant rack and client tests, assemble one artifact, and deploy it with
 the existing Pages action. Confirm all three URLs after deployment. Manual workflow
 dispatch remains available; it publishes the complete artifact, not one category
-independently. The current workflow only publishes Lenovo: it must change in M0.
+independently. M2a uses this same workflow; no new runtime service is required.
 
 ## 8. Quality bar
 
@@ -177,7 +186,8 @@ external waiting. Apply the template's 1.5x buffer to the full range.
 | M4 | 16-24 h | 24-36 h | TBD |
 | **Total** | **90-136 h** | **135-204 h** | **TBD** |
 
-These are provisional, especially the cross-browser, accessibility and performance
+These are the original baseline estimates; the additional M2a work is not included
+in the historical total. No M3 checks are waived. The estimates are provisional, especially the cross-browser, accessibility and performance
 work. Weekly capacity, start date, reference device and tester availability are not
 known, so schedule feasibility cannot yet be assessed. Re-estimate when these are
 known and milestone evidence is available.

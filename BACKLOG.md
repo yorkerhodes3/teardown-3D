@@ -6,7 +6,7 @@
 >
 > **Seeded early:** the concept was approved on 2026-12-12, and
 > [SPECIFICATION.md](SPECIFICATION.md) and [PLAN.md](PLAN.md) are approved.
-> `Now` holds M0 walking-skeleton work; `Later` parks requested work so it does not
+> `Now` holds the current milestone; `Later` parks requested work so it does not
 > expand v0.4. Refs point to [CONCEPT-IDEA.md](CONCEPT-IDEA.md) sections (`C4.2` means
 > section 4.2) or to specification IDs (`FR-xx`, `OQ-xx`). Regroom after the specification
 > and plan are approved.
@@ -14,10 +14,10 @@
 | Field | Value |
 | --- | --- |
 | Last groomed | 2026-12-13 |
-| Current milestone | M3: release qualification; desktop workbench and interaction parity delivered in #8 |
+| Current milestone | M2a: stage-six architecture increment before M3 release qualification |
 | Concept | [CONCEPT-IDEA.md](CONCEPT-IDEA.md), v0.4 revision 4, approved |
-| Specification | [SPECIFICATION.md](SPECIFICATION.md), v0.4 review revision 2, approved (PR #4) |
-| Plan | [PLAN.md](PLAN.md), v0.4, approved (PR #5) |
+| Specification | [SPECIFICATION.md](SPECIFICATION.md), v0.4 revision 3; original approval #4 and requested FR-34 to FR-38 addendum |
+| Plan | [PLAN.md](PLAN.md), original approval #5; M2a requested 2026-12-13 |
 
 ---
 
@@ -35,6 +35,10 @@
 
 | ID | Task | Ref | Size | Status | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
+| T-024 | Explain why the desktop turns over | FR-34 | S | doing | Stages 0-2 and Text view identify the underside, cover, SSD and Max+ 395 evidence; the preview precedes the turn. |
+| T-025 | Draw the XDNA array and open a representative tile | FR-35-FR-37 | M | doing | Sourced scalar/vector/program/local-memory roles, transfer engines and tile links; a static NPU-targeted matrix multiply uses connected, stable edge IDs. No SKU tile count or active signal is implied. |
+| T-026 | Extend the same graph to CPU, GPU and I/O/memory | FR-35-FR-37 | M | doing | A representative core, compute unit and read-request/return path distinguish private, workgroup-local, shared and board memory; every node has a physical parent. |
+| T-027 | Qualify the schematic interaction | FR-38 | M | doing | Existing links and seven stages preserved; diagram, keyboard, mobile, text/no-WebGL, tour blocking, data failures and artifact size checked. This does not close M3. |
 | T-015 | Recheck PRO 495 internals against available sources | OQ-03, FR-19 | S | todo | Recheck available source material; update the inventory if confirmed, otherwise preserve "Unknown" and its check date. |
 | T-023 | Complete M3 release qualification | Plan M3, OQ-02 | L | todo | Browser/assistive-technology matrix, integrated-GPU benchmark, source freshness and unfamiliar tester; Chromium visual checks are not a substitute. |
 
@@ -66,7 +70,7 @@ and simulated; nothing reads the user's device. Comes after the static Halo tear
 
 | ID | Task | Ref | Why not now |
 | --- | --- | --- | --- |
-| T-060 | Specify the model-work flow view: phases, part roles, states, labels, scenarios, and failure handling | C4.4 | Next iteration after the static Halo teardown proves useful |
+| T-060 | Specify the model-work flow view: phases, part roles, states, labels, scenarios, and failure handling | C4.4, FR-37 | Reuse M2a's node/edge IDs; only an NPU-targeted scenario marks the NPU active. The static matrix example is not a simulator. |
 | T-061 | Codify a versioned, device-agnostic signal contract with a validator | C4.4 | Phase, per-role activity, flows, and rates, each with provenance (simulated, measured, derived, unavailable); check against documented outputs of candidate telemetry sources before freezing v1 |
 | T-062 | Build a deterministic simulator that emits contract samples from a device profile and a scenario | C4.4 | Profile derived from the device inventory; first-order model (compute-heavy prompt processing, memory-bandwidth-bound token generation); computed at load so `render(t)` stays pure |
 | T-063 | Visualize contract samples on the Halo model through a source interface | C4.4 | The view never imports the simulator; everything is labeled "Simulated - not your device, not a benchmark"; activity uses the accent, never red |
