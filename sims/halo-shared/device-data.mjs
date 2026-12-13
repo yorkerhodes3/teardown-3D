@@ -5,7 +5,7 @@ export const device = {
   name: 'AMD Ryzen AI Halo',
   configuration: 'Ryzen AI Max+ PRO 495, 192 GB',
   category: 'Client AI devices',
-  version: 'v0.4.2',
+  version: 'v0.4.3',
   architecture,
   undersideCue: {
     title: 'Underside view — cover and SSD',
@@ -107,6 +107,6 @@ export const device = {
     {order: 3, stage: 3, partId: 'system-board', seconds: 4},
     {order: 4, stage: 4, partId: 'cooling-assembly', seconds: 4},
     {order: 5, stage: 5, partId: 'memory-packages', seconds: 4},
-    {order: 6, stage: 6, partId: 'io-die', seconds: 4},
+    {order: 6, stage: 6, partId: 'io-die', seconds: 4, returnSeconds: 12},
   ],
 };

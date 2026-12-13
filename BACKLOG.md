@@ -14,7 +14,7 @@
 | Field | Value |
 | --- | --- |
 | Last groomed | 2026-12-13 |
-| Current milestone | M3: v0.4.2 candidate. Available lab checks complete; hardware and human gates remain open (T-023). See [qualification evidence and protocols](PLAN.md#81-m3-qualification-evidence). |
+| Current milestone | M3: v0.4.3 candidate. [Guided reassembly and M3 follow-up](PLAN.md#82-guided-reassembly-and-m3-follow-up-v043); hardware and human gates remain open (T-023). |
 | Concept | [CONCEPT-IDEA.md](CONCEPT-IDEA.md), v0.4 revision 4, approved |
 | Specification | [SPECIFICATION.md](SPECIFICATION.md), v0.4 revision 3; original approval #4 and requested FR-34 to FR-38 addendum |
 | Plan | [PLAN.md](PLAN.md), original approval #5; M2a requested 2026-12-13 |
@@ -89,8 +89,8 @@ Each source emits the T-061 contract, so the T-063 view is reused unchanged.
 
 | ID | Task | Blocked by | Since | Who can unblock |
 | --- | --- | --- | --- | --- |
-| T-029 | Measure actual integrated-GPU first-visible time and orbit FPS | No maintainer-nominated integrated-graphics laptop (OQ-02); software rendering is not a substitute | 2026-12-13 | Maintainer names the laptop; device operator runs the three-trial protocol in PLAN §8.1 and supplies results. |
-| T-030 | Finish browser, screen-reader and manual contrast checks | Actual current/prior branded Firefox and Safari, real iOS Safari/Android Chrome and representative AT sessions not qualified here | 2026-12-13 | Maintainer/device testers record versions, keyboard and touch outcomes, announcements, contrast and remaining defects. |
+| T-029 | Measure actual integrated-GPU first-visible time and orbit FPS | No maintainer-nominated integrated-graphics laptop (OQ-02); software rendering is not a substitute | 2026-12-13 | Maintainer names the laptop; device operator runs the installed-browser command in PLAN §8.1 and supplies its timestamped local JSON plus hardware context. |
+| T-030 | Finish browser, screen-reader and manual contrast checks | Stage numerals, gradient headers and selected bench overlays checked in §8.2. Actual current/prior branded Firefox and Safari, real iOS Safari/Android Chrome and representative AT sessions still unqualified | 2026-12-13 | Maintainer/device testers record versions, keyboard and touch outcomes, announcements, remaining contrast findings and defects. |
 | T-031 | Observe the unaided newcomer and learning tasks | No unfamiliar human participants in this session | 2026-12-13 | Maintainer and volunteer testers; record anonymous completion times and comprehension counts per concept §5. |
 
 T-070 to T-074 will block on device access if no suitable hardware is available. The mockup (T-060 to T-066) needs no hardware.

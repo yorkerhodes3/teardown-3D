@@ -61,6 +61,8 @@ html, body { background:#e9eaec; color:var(--ink); }
 #halo-canvas:active { cursor:grabbing; }
 .model-top { position:absolute; top:4px; left:0; right:0; z-index:2; display:flex; justify-content:center; align-items:center; gap:6px; pointer-events:none; }
 .model-top button { pointer-events:auto; font-size:9px; }
+.return-note { position:absolute; bottom:4px; left:50%; transform:translateX(-50%); pointer-events:none; padding:4px 8px; border-left:2px solid var(--active); background:var(--paper); color:var(--ink); white-space:nowrap; font-size:11px; }
+.halo-layout:has(#return-note:not([hidden])) .outbound-only { display:none; }
 #leader-layer { pointer-events:none; }
 #leader-layer svg { overflow:hidden; }
 #leader-layer polyline { fill:none; stroke:#454b52; stroke-width:1; }
@@ -188,7 +190,7 @@ html, body { background:#e9eaec; color:var(--ink); }
   .halo-page .bench-label { max-width:94px; font-size:10px; }
   .stage-nav { gap:1px; }
   .halo-page .stage-button { padding:2px; font-size:0; }
-  .stage-button::after { content:counter(stage); font:600 12px/24px Inter,sans-serif; color:white; width:24px; height:24px; top:10px; left:calc(50% - 12px); }
+  .stage-button::after { content:counter(stage); font:600 12px/24px Inter,sans-serif; color:white; background:var(--muted); width:24px; height:24px; top:10px; left:calc(50% - 12px); }
   .stage-button::before { top:22px; }
   .stage-notice { font-size:10px; }
   .left-column,.halo-inspector { display:contents; }

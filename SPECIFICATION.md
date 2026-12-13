@@ -10,7 +10,7 @@
 | Field | Value |
 | --- | --- |
 | Status | Approved by @yorkerhodes3, 2026-12-12 |
-| Version | v0.4, revision 3: inside the processor blocks; M3 candidate page v0.4.2 |
+| Version | v0.4, revision 3: inside the processor blocks; M3 candidate page v0.4.3 |
 | Concept doc | [CONCEPT-IDEA.md](CONCEPT-IDEA.md), approved 2026-12-12 |
 | Author | @yorkerhodes3, with Copilot drafting assistance |
 | Reviewer | @yorkerhodes3 |
@@ -340,6 +340,7 @@ A part's first stage, used by FR-13, is the lowest stage whose `revealIds` inclu
 | stage | Stage index | yes | |
 | partId | Part id | no | part to select |
 | seconds | number | yes | time on this step |
+| returnSeconds | number | final step only | Guided reassembly time at 1×, separate from the final reading pause. The Halo returns through the existing stage poses over 12 seconds. |
 
 **Relationships:** a Device has many Parts, Stages, Facts, Connections, Sources, and
 TourSteps. A Part may belong to a parent Part. The Device, Parts, and Connections list the
@@ -466,7 +467,7 @@ A row naming several parts defines one connection per part.
 - **Color:** selection, highlights, labels, and notices use the page accent, never red,
   which stays reserved for risk across the codebase. Nothing relies on color alone.
 - **Duplicates:** duplicate ids fail validation (FR-32).
-- **Limits:** seven stages in v0.4; the tour loops after its last step.
+- **Tour loop (FR-28):** Keep all seven opening stops and their four-second reading times at 1×. After the stage-six pause, reassemble one stage at a time (6 → 5 → 4 → 3 → 2 → 1 → 0). At 1× each two-second beat has 1.2 seconds of movement and 0.8 seconds seated. The assembled reading pause then starts the next loop. Speed scales the beats, and individual motions stay within FR-09. With reduced motion an explicitly started tour shows the seated poses without tweening. Stop or other input cancels the remaining closing movement immediately; the manual Assemble/Explode control is independent.
 
 ## 9. Non-functional requirements
 

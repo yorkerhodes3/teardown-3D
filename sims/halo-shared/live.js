@@ -66,6 +66,7 @@ export function startHalo() {
               <button type="button" id="chrome-toggle" aria-pressed="false">Hide panels</button></div>
             <canvas id="halo-canvas" aria-label="AMD Ryzen AI Halo on the desktop work surface. Drag to orbit, scroll or pinch to zoom, or use the camera buttons."></canvas>
             <div id="leader-layer"><svg aria-hidden="true"></svg></div>
+            <p id="return-note" class="return-note" role="status" hidden>Tour · Reassembling the desktop</p>
           </section>
           <div class="stage-rail"><div id="underside-cue" class="underside-cue" role="note"></div>
             <p id="stage-notice" class="stage-notice" role="note" hidden></p>
@@ -296,7 +297,9 @@ export function startHalo() {
 
   function renderUndersideCue(container, stage) {
     const cue = device.undersideCue;
-    container.replaceChildren(make('strong', '', `${stage === 0 ? 'Next: ' : ''}${cue.title}. `), document.createTextNode(cue.description));
+    const title = make('strong', '', `${cue.title}. `);
+    if (stage === 0) title.prepend(make('span', 'outbound-only', 'Next: '));
+    container.replaceChildren(title, document.createTextNode(cue.description));
     appendSourceLinks(container, cue.sourceIds);
   }
 
@@ -577,7 +580,8 @@ export function startHalo() {
   };
   transport=createTransport({steps:device.tourSteps,getLevel:()=>level,move:setStage,inspect:selectPart,motion,
     blocked:()=>!scene || textMode || !!selectedPart || sourcesDialog.open || aboutDialog.open || architectureDialog.open || document.hidden,
-    changed(mode){
+    changed(mode, reassembling=false){
+      byId('return-note').hidden=!reassembling;
       byId('tour-toggle').textContent=mode==='tour'?'Stop tour':'Start tour';
       byId('tour-toggle').setAttribute('aria-pressed',String(mode==='tour'));
       byId('play-bench').textContent=mode==='play'?'Pause':level>=6?'Assemble':'Explode';

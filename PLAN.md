@@ -188,11 +188,18 @@ node sims/halo-shared/console.browser.mjs --engine=webkit --headed
 ```
 
 **Reference-laptop protocol (T-029):** nominate the laptop and record OS, integrated
-GPU/driver, browser version, power mode and display configuration. Use the same built
-HTML, close other workloads, and run `CHROMIUM=/path/to/chrome node sims/halo-shared/console.browser.mjs --measure --headed`
-with `CI` **unset**. Confirm that the reported renderer is the intended integrated
+GPU/driver, browser version, power mode and display configuration. From the repository
+root, run `npm ci` and `node sims/build.mjs halo-live`. Close other workloads, then run
+`node sims/halo-shared/console.browser.mjs --measure --headed --channel=chrome`
+(or `--channel=msedge`). This works with an installed desktop browser on Windows,
+macOS or Linux; it does not download one. Leave `CI`, `CHROMIUM` and
+`HALO_BROWSER_EXECUTABLE` **unset** for this command. Confirm that the reported renderer is the intended integrated
 GPU, not software or a discrete GPU. The QA runner serves a loopback-only fixture
-and prints results locally; the published app contains no measuring or reporting code.
+and prints results locally; it also writes a new timestamped JSON file to
+`teardown-out/halo-review/performance/`. It identifies the candidate by version and
+HTML SHA-256, preserves all three trials, and does not upload data. Known software
+renderers are marked `software-diagnostic`; other runs still require operator
+confirmation of the hardware. The published app contains no measuring or reporting code.
 It measures navigation to the first compositor screenshot matching the settled
 assembled canvas (center crop, mean RGB difference <10/255), with cache disabled,
 1,250,000 B/s and no added latency. In a separate trace without screenshots it
@@ -209,6 +216,22 @@ ask three unfamiliar target users to open the desktop, inspect storage, and retu
 to assembled without hints (all three within three minutes); separately, at least
 two must explain CPU/GPU/NPU roles and shared memory unprompted. Record anonymous
 aggregate outcomes and defects, not personal data. No user trial is claimed here.
+
+### 8.2 Guided reassembly and M3 follow-up (v0.4.3)
+
+The old wrap requested stage 0 immediately after stage 6 and used the ordinary
+620 ms camera/model transition for the whole return. The revised guided loop
+spends **12 seconds at 1×** on six moves with a short seated pause after each;
+the four-second outward stops, speed choices, manual playback and seven stage IDs
+are unchanged. Stopping during a move leaves the intermediate pose in place.
+If idle resumption is allowed and the pose hasn't been changed, it keeps closing
+from there. Reduced motion uses discrete poses only. `--stills` also captures
+mid-return views of the package, cooling unit and final cover for visual review.
+
+| Follow-up | Evidence on this candidate | Remaining gate |
+| --- | --- | --- |
+| T-030, contrast | In Chrome 158, 12 px white inactive stage numerals were **4.29:1**, below 4.5:1. They are now **7.12:1** at both 360 and 390 CSS px; the active numeral remains **6.66:1**. The `--a11y` runner captures the composited scene with only the sampled text paint hidden, then compares ink against background pixels under its text bounds (or the numeral's circular center). Minimum sampled header **4.64:1**, part-label text **5.99:1**, closing cue **15.93:1**. | These are reproducible checks of specific surfaces, not a whole-page WCAG attestation or real phone/screen-reader coverage. The remaining branded Firefox/Safari, mobile and AT review is still open. |
+| T-029, handoff | Verified the installed-browser command and local JSON on the exact **850,366-byte** candidate, SHA-256 `2aea987fda3612a8c283479481dfbbd49c5e7b83de4ae91f9f2613aab80da82c`. Three headed SwiftShader diagnostic runs: **2.527 / 2.045 / 1.909 s**, **8.3 / 8.5 / 8.7 FPS**. No browser bundles were downloaded for this increment. | Software diagnostic only. The maintainer still needs to nominate the integrated-GPU laptop and supply its report, OS/driver and power mode. T-031 still needs unfamiliar participants. |
 
 ## 9. Risks
 

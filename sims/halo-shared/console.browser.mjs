@@ -1,12 +1,14 @@
 // Build halo-live first. --stills writes separate bench and architecture review
 // sheets, including phone checkpoints, to teardown-out/halo-review.
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
-import {mkdir,readFile} from 'node:fs/promises';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {CHROMIUM,CHROMIUM_ARGS,DIST,OUT,playwright} from '../../paths.mjs';
 import {device} from './device-data.mjs';
+import {checkPaintedContrast} from './contrast.browser.mjs';
 
 const file=path.join(DIST,'halo-live.html'), html=await readFile(file);
 const engine=process.argv.find(arg=>arg.startsWith('--engine='))?.slice(9) || 'chromium';
@@ -19,6 +21,10 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url=`http://127.0.0.1:${server.address().port}/client/`;
 const auditAccessibility=process.argv.includes('--a11y');
 const violations=[], manualReview=new Set();
+const benchInk = [
+  {name:'header on gradient', selector:'.halo-category, .halo-header h1, .halo-header h1 span, .halo-config'},
+  {name:'projected labels', selector:'.bench-label:not([hidden]), .bench-label:not([hidden]) small'},
+];
 
 async function audit(page, state) {
   if (!auditAccessibility) return;
@@ -68,6 +74,7 @@ async function checkBench(browser) {
   assert.equal(await page.locator('#parts-list [aria-pressed=true]').count(),0);
   assert.equal(await page.evaluate(()=>typeof window.TEARDOWN),'undefined');
   await audit(page,'assembled desktop');
+  if (auditAccessibility) await checkPaintedContrast(page, 'assembled desktop', benchInk);
   assert.equal(await page.locator('#tour-toggle').textContent(),'Start tour');
   assert.match(await page.locator('#underside-cue').textContent(), /Next: Underside view — cover and SSD.*Max\+ 395/);
   assert.match(await page.locator('#underside-cue a').getAttribute('href'), /techpowerup/);
@@ -207,6 +214,11 @@ async function checkBench(browser) {
   await audit(page,'memory inspector at 390 px');
   for(const width of [390,360]){
     await page.setViewportSize({width,height:844});await frames();
+    if (auditAccessibility) await checkPaintedContrast(page, `${width}px bench`, [
+      ...benchInk,
+      {name:'inactive stage numerals', selector:'.stage-button[aria-current=false]', pseudo:'::after', expected:6},
+      {name:'current stage numeral', selector:'.stage-button[aria-current=step]', pseudo:'::after', expected:1},
+    ]);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal phone overflow');
     await page.locator('#part-picker').selectOption('ssd');assert.equal(await heading(),'M.2 SSD');
     assert.ok((await page.locator('#halo-canvas').boundingBox()).height>=190);
@@ -269,7 +281,75 @@ async function checkBench(browser) {
   assert.notEqual(Number(await tour.locator('#level').inputValue()),startLevel,'explode/assemble transport must move continuously');
   await tour.locator('#play-bench').dispatchEvent('click');const paused=await tour.locator('#level').inputValue();
   await tour.clock.fastForward(1200);assert.equal(await tour.locator('#level').inputValue(),paused);
+  await checkTourReturn(tour);
   await normal.close();await context.close();
+}
+
+// Exercise the actual wrap on the built page using its installed Playwright clock.
+async function checkTourReturn(page) {
+  const clock = page.clock, note = page.locator('#return-note'), toggle = page.locator('#tour-toggle');
+  const level = async () => Number(await page.locator('#level').inputValue());
+  const projection = () => page.locator('#leader-layer polyline').evaluateAll(lines =>
+    lines.filter(line => line.style.display !== 'none').map(line => line.getAttribute('points')).join(';'));
+  async function start(speedIndex = 2, reduced = false) {
+    await page.emulateMedia({reducedMotion: reduced ? 'reduce' : 'no-preference'});
+    await page.goto(url + '?stage=6');
+    await page.locator('#speed').evaluate((el, index) => {
+      el.value = index;
+      el.dispatchEvent(new Event('input', {bubbles:true}));
+    }, String(speedIndex));
+    await toggle.dispatchEvent('click');
+  }
+  await start();
+  await clock.fastForward(3999);
+  assert.equal(await level(), 6); assert.equal(await note.isVisible(), false);
+  await clock.fastForward(1);
+  assert.ok(await note.isVisible());
+  for (let from = 6; from > 0; from--) {
+    const before = await projection();
+    await clock.fastForward(600);
+    await clock.runFor(32); // let the renderer present the transport's intermediate pose
+    const mid = await level();
+    assert.ok(mid > from-.8 && mid < from-.2, `stage ${from} skipped its closing motion (${mid})`);
+    assert.notEqual(await projection(), before, 'the projected model must move, not just its slider');
+    if (auditAccessibility && from===1) await checkPaintedContrast(page, 'closing the cover', [
+      {name:'closing cue', selector:'#return-note'}, {name:'projected labels', selector:benchInk[1].selector},
+    ]);
+    if (process.argv.includes('--stills') && [6, 4, 1].includes(from))
+      await page.screenshot({path:path.join(OUT,'halo-review',`return-${from}-to-${from-1}.jpg`), type:'jpeg', quality:88});
+    await clock.fastForward(768); await clock.runFor(32);
+    assert.equal(await level(), from-1);
+    await clock.fastForward(567);  // 1999 ms into the beat: still seated, no jump ahead
+    assert.equal(await level(), from-1); assert.ok(await note.isVisible());
+    await clock.fastForward(1);
+  }
+  assert.equal(await note.isVisible(), false); assert.equal(await level(), 0);
+  await clock.fastForward(3999); assert.equal(await level(), 0);
+  await clock.fastForward(1); assert.equal(await level(), 1);
+
+  await start(); await clock.fastForward(4000); await clock.fastForward(600);
+  const midway = await level();
+  await page.keyboard.press('Shift');
+  await clock.fastForward(12500);
+  assert.equal(await level(), midway, 'ordinary input must cancel both the tween and remaining beats');
+  assert.equal(await note.isVisible(), false); assert.equal(await toggle.textContent(), 'Start tour');
+  await clock.fastForward(12499); assert.equal(await level(), midway);
+  await clock.fastForward(1); assert.ok(await note.isVisible());
+  assert.equal(await level(), midway, 'idle resumption must not jump back to an opening pose');
+  await clock.fastForward(350); assert.ok(await level() < midway, 'resumed tour must keep closing');
+  await toggle.dispatchEvent('click');
+  const stopped = await level(); await clock.fastForward(30000);
+  assert.equal(await level(), stopped); assert.equal(await note.isVisible(), false);
+
+  await start(4, true); // explicit 2× tour with reduced motion: integer poses, one second per beat
+  await clock.fastForward(1999); assert.equal(await level(), 6);
+  await clock.fastForward(1);
+  for (let seated = 5; seated >= 0; seated--) {
+    assert.equal(await level(), seated);
+    await clock.fastForward(999); assert.equal(await level(), seated);
+    await clock.fastForward(1);
+  }
+  assert.equal(await note.isVisible(), false); assert.equal(await level(), 0);
 }
 
 async function checkFallbacks(browser) {
@@ -318,10 +398,26 @@ try {
   const baseArgs = measure ? [] : CHROMIUM_ARGS;
   const args=process.env.CI ? [...baseArgs,'--use-angle=swiftshader','--enable-unsafe-swiftshader'] : baseArgs;
   const executablePath=process.env.HALO_BROWSER_EXECUTABLE || (chromium ? CHROMIUM : undefined);
-  browser=await playwright()[engine].launch({headless:!process.argv.includes('--headed'),executablePath,...(chromium && {args})});
+  const channel=process.argv.find(arg=>arg.startsWith('--channel='))?.slice('--channel='.length);
+  if (channel!==undefined && (!chromium || !['chrome','msedge'].includes(channel)))
+    throw new Error('--channel must select chrome or msedge with the Chromium engine');
+  if (channel && executablePath) throw new Error('Use either --channel or an executable path (CHROMIUM/HALO_BROWSER_EXECUTABLE), not both');
+  browser=await playwright()[engine].launch({headless:!process.argv.includes('--headed'),executablePath,channel,...(chromium && {args})});
   if (measure) {
     const {measureBench} = await import('./measure.browser.mjs');
-    await measureBench(browser,url,html.length);
+    const result = await measureBench(browser,url,html.length);
+    const measuredAt = new Date().toISOString();
+    const report = {candidate:device.version, htmlSha256:createHash('sha256').update(html).digest('hex'),
+      measuredAt, platform:process.platform, channel, ...result,
+      referenceStatus:/SwiftShader|llvmpipe|softpipe|software rasterizer|Microsoft Basic Render Driver/i.test(result.renderer)
+        ? 'software-diagnostic' : 'requires-operator-confirmation'};
+    const dir = path.join(OUT,'halo-review','performance');
+    const file = path.join(dir,`halo-${device.version}-${measuredAt.replace(/[:.]/g,'-')}.json`);
+    const json = JSON.stringify(report,null,2);
+    await mkdir(dir,{recursive:true});
+    await writeFile(file,json+'\n',{flag:'wx'});
+    console.log(json);
+    process.stderr.write(`Local QA report: ${file}\n`);
   } else {
     await checkFallbacks(browser);
     console.log(`${engine} ${browser.version()}: JavaScript-disabled page and WebGL-unavailable text navigation passed.`);

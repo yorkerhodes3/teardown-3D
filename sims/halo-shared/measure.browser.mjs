@@ -113,5 +113,5 @@ export async function measureBench(browser, url, bytes) {
       runs.push({firstVisibleMs:loadMs,orbitFrames:times.length,medianOrbitFps:Number((1e6/median(intervals)).toFixed(1))});
     } finally { await context.close(); }
   }
-  console.log(JSON.stringify({browser:browser.version(),renderer,htmlBytes:bytes,viewport:'1366x768 @ 1x',downloadMbit:10,runs},null,2));
+  return {browser:browser.version(),renderer,htmlBytes:bytes,viewport:'1366x768 @ 1x',downloadMbit:10,runs};
 }
