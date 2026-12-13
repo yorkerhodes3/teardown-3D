@@ -14,7 +14,7 @@
 | Field | Value |
 | --- | --- |
 | Last groomed | 2026-12-13 |
-| Current milestone | M2a: stage-six architecture increment before M3 release qualification |
+| Current milestone | M3: release qualification; the v0.4.1 stage-six architecture increment is in [PR #9](https://github.com/yorkerhodes3/teardown-3D/pull/9) |
 | Concept | [CONCEPT-IDEA.md](CONCEPT-IDEA.md), v0.4 revision 4, approved |
 | Specification | [SPECIFICATION.md](SPECIFICATION.md), v0.4 revision 3; original approval #4 and requested FR-34 to FR-38 addendum |
 | Plan | [PLAN.md](PLAN.md), original approval #5; M2a requested 2026-12-13 |
@@ -35,10 +35,6 @@
 
 | ID | Task | Ref | Size | Status | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
-| T-024 | Explain why the desktop turns over | FR-34 | S | doing | Stages 0-2 and Text view identify the underside, cover, SSD and Max+ 395 evidence; the preview precedes the turn. |
-| T-025 | Draw the XDNA array and open a representative tile | FR-35-FR-37 | M | doing | Sourced scalar/vector/program/local-memory roles, transfer engines and tile links; a static NPU-targeted matrix multiply uses connected, stable edge IDs. No SKU tile count or active signal is implied. |
-| T-026 | Extend the same graph to CPU, GPU and I/O/memory | FR-35-FR-37 | M | doing | A representative core, compute unit and read-request/return path distinguish private, workgroup-local, shared and board memory; every node has a physical parent. |
-| T-027 | Qualify the schematic interaction | FR-38 | M | doing | Existing links and seven stages preserved; diagram, keyboard, mobile, text/no-WebGL, tour blocking, data failures and artifact size checked. This does not close M3. |
 | T-015 | Recheck PRO 495 internals against available sources | OQ-03, FR-19 | S | todo | Recheck available source material; update the inventory if confirmed, otherwise preserve "Unknown" and its check date. |
 | T-023 | Complete M3 release qualification | Plan M3, OQ-02 | L | todo | Browser/assistive-technology matrix, integrated-GPU benchmark, source freshness and unfamiliar tester; Chromium visual checks are not a substitute. |
 
@@ -120,6 +116,10 @@ T-070 to T-074 will block on device access if no suitable hardware is available.
 | T-020 | Shipped the part panels, sources and complete text equivalent | US-03 to US-06 | 2026-12-12 | #7 |
 | T-021 | Matched desktop teardown navigation, camera, label/isolate, tour, sharing and animation-only fan controls without rack or telemetry inputs | US-09 to US-12 | 2026-12-13 | #8 |
 | T-022 | Corrected M1 visual drift, reviewed the rendered stages and physical selection targets, and credited the retained work in About and README | US-01 to US-06 | 2026-12-13 | #8 |
+| T-024 | Added a sourced pre-turn underside/cover/SSD cue to the bench and Text view | FR-34 | 2026-12-13 | #9 |
+| T-025 | Built the XDNA array and representative tile, with stable IDs for the static RAM-to-result matrix example | FR-35 to FR-37 | 2026-12-13 | #9 |
+| T-026 | Added a Zen 5 core, Radeon compute unit and I/O request/reply paths, separating board memory from local memories | FR-35 to FR-37 | 2026-12-13 | #9 |
+| T-027 | Checked the five schematics on the seven-stage bench: keyboard/phone, paused tour, text/no-WebGL, connected paths, source scope and artifact size | FR-38 | 2026-12-13 | #9 |
 
 ---
 
