@@ -243,9 +243,16 @@ export function validateDevice(device, {asOf, warn = console.warn} = {}) {
     if (!stageIds.has(step.stage)) fail(`tour-${i}`, 'stage', 'references an unknown stage');
     if (step.partId && !partIds.has(step.partId)) fail(`tour-${i}`, 'partId', 'references an unknown part');
     if (!Number.isFinite(step.seconds) || step.seconds <= 0) fail(`tour-${i}`, 'seconds', 'must be positive');
+    if (step.returnSeconds !== undefined && i !== device.tourSteps.length - 1)
+      fail(`tour-${i}`, 'returnSeconds', 'belongs only to the final tour step');
     tourStages.add(step.stage);
   }
   for (const stage of stageIds) if (!tourStages.has(stage)) fail(device.id, 'tourSteps', `does not visit stage ${stage}`);
+  const last = device.tourSteps.at(-1);
+  if (device.tourSteps[0].stage !== 0 || last.stage !== device.stages.at(-1).index)
+    fail(device.id, 'tourSteps', 'must open assembled and finish at the deepest stage before reassembly');
+  if (!Number.isFinite(last.returnSeconds) || last.returnSeconds <= 0)
+    fail(`tour-${last.order}`, 'returnSeconds', 'must be a positive reassembly duration');
 
   return device;
 }

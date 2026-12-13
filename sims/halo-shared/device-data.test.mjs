@@ -49,6 +49,8 @@ for (const [label, change, error] of [
   ['circular derivation', d => { const f = d.facts.find(f => f.provenance === 'Derived'); f.inputFactIds = [f.id]; }, /inputFactIds contains a circular derivation/],
   ['invisible unused fact', d => { d.facts.push({...d.facts[0], id:'unshown'}); }, /unshown.references is unused/],
   ['tour missing a stage', (d) => { d.tourSteps = d.tourSteps.filter((step) => step.stage !== 6); }, /does not visit stage 6/],
+  ['return time missing from the final step', d => { delete d.tourSteps.at(-1).returnSeconds; }, /positive reassembly duration/],
+  ['return time on an opening step', d => { d.tourSteps[1].returnSeconds = 12; }, /belongs only to the final tour step/],
   ['logical node colliding with a physical part ID', (d) => { d.architecture.nodes[0].id = 'memory-packages'; }, /unique stable schematic identifier/],
   ['logical node without a physical parent', (d) => { d.architecture.nodes[0].partId = 'absent'; }, /unknown physical parent/],
   ['edge with an unknown endpoint', (d) => { d.architecture.edges[0].to = 'absent'; }, /endpoints must be distinct existing nodes/],
