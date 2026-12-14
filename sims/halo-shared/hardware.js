@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {isRearPort} from './bench.mjs';
 
 const ink = '#22252c', steel = '#b7bdc3', gold = '#c4a36a', pcb = '#303635';
 const unitBox = new T.BoxGeometry();
@@ -25,7 +26,7 @@ function lattice(cols, rows, badge) {
       g.fillStyle = '#201f26'; g.fillRect(x - 4, y + 11, 8, 8);
     }
     if (badge) {
-      g.fillStyle = '#ece8ed'; g.font = `bold ${Math.round(w * .095)}px sans-serif`;
+      g.fillStyle = '#f6f3f6'; g.font = `bold ${Math.round(w * .115)}px sans-serif`;
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('AMD', w / 2, h / 2);
     }
   });
@@ -53,8 +54,9 @@ const mapped = (key, draw) => {
   return maps.get(key);
 };
 
-export function buildPart(part) {
-  const root = new T.Group(), materials = new Map(), rotors = [], dieCaps = [];
+export function buildPart(part, inventory) {
+  const root = new T.Group(), materials = new Map(), rotors = [], capMaterials = new Set();
+  root.name = part.id;
   const {size, instances, position, color} = part.geometry;
   const [w, h, d] = size;
   function material(key, map = null) {
@@ -67,6 +69,7 @@ export function buildPart(part) {
   const units = (instances || [position]).map(pos => {
     const unit = new T.Group();
     unit.position.set(...pos); root.add(unit);
+    if (part.id === 'ssd') unit.rotation.z = Math.PI; // populated face toward the removable underside
     return unit;
   });
   for (const unit of units) {
@@ -88,31 +91,35 @@ export function buildPart(part) {
     const row = (n, fn) => Array.from({length:n}, (_, i) => fn(i));
     switch (part.id) {
       case 'enclosure': {
-        const top = mapped('top', () => lattice(24, 48, true));
-        const face = mapped('face', () => lattice(24, 10, true));
-        const wall = mapped('wall', () => lattice(24, 10, false));
+        const top = mapped('top', () => lattice(24, 24, true));
+        const face = mapped('face', () => lattice(24, 7, true));
+        const wall = mapped('wall', () => lattice(24, 7, false));
         const inset = .027;
         // A hollow shell, not a solid block that has to go transparent to see inside.
         const inner=material('#333239'), side=material('#fff',wall);
-        solid(unitBox,[side,side,material('#fff',top),inner,side,side],[w,.029,d],[0,h/2-.0145,0]);
+        solid(unitBox,[side,side,material('#fff',top),inner,side,side],[w,.029,d],[0,h/2-.0145,0]).name='top-wordmark';
         for (const x of [-1,1]) box('#fff',[inset,h-.056,d],[x*(w-inset)/2,.002,0],unit,wall);
-        solid(unitBox,[side,side,side,side,material('#fff',face),inner],[w-.04,h-.056,inset],[0,.002,(d-inset)/2]);
+        solid(unitBox,[side,side,side,side,material('#fff',face),inner],[w-.04,h-.056,inset],[0,.002,(d-inset)/2]).name='front-wordmark';
         box('#fff',[w-.04,.177,inset],[0,.12,-(d-inset)/2],unit,wall);
-        box('#55515b',[w-.04,.213,inset],[0,-.077,-(d-inset)/2]);
+        // Empty apertures remain in the shell when the board carries its jacks away.
+        const rear=(left,right,lo,hi)=>box('#55515b',[right-left,hi-lo,inset],[(left+right)/2,(lo+hi)/2,-(d-inset)/2]);
+        const holes = inventory.filter(isRearPort).flatMap(({geometry:g}) =>
+          (g.instances || [g.position]).map(([x,y])=>({x,y,hw:g.size[0]/2+.004,hh:g.size[1]/2+.004}))).sort((a,b)=>a.x-b.x);
+        const lo=-.1835, hi=.0315, sideX=(w-.04)/2;
+        let edge=-sideX;
+        for(const {x,y,hw,hh} of holes){
+          rear(edge,x-hw,lo,hi);rear(x-hw,x+hw,lo,y-hh);rear(x-hw,x+hw,y+hh,hi);
+          edge=x+hw;
+        }
+        rear(edge,sideX,lo,hi);
         box('#9cb3b0',[.091,.011,.007],[0,-.16,d/2+.001]);
         box(ink,[.035,.09,.014],[.625,-.085,-d/2-.003]);
         box(steel,[.053,.085,.014],[-.655,-.085,-d/2-.003]);
         box(ink,[.031,.057,.014],[-.655,-.085,-d/2-.009]);
         for (const z of [-1,1]) box(steel,[w,.017,.024],[0,-.179,z*(d-.024)/2]);
         for (const x of [-1,1]) box(steel,[.024,.017,d],[x*(w-.024)/2,-.179,0]);
-        box('#464948',[w-.11,.016,d-.11],[0,.149,0]);
-        // Inner storage carrier and M-key socket under the removable bottom cover.
-        box('#686b6d',[.45,.027,1.04],[.08,-.09,-.02]);
-        box('#26282c',[.255,.038,.052],[.08,-.122,.347]);
-        repeats(gold,[.007,.008,.025],row(16,i=>[.08+(i-7.5)*.012,-.141,.322]));
-        disc(gold,[.052,.055,.052],[.08,-.13,-.39]);
-        for(const x of [-.58,.58]) for(const z of [-.58,.58]){
-          disc(steel,[.076,.105,.076],[x,-.122,z]);disc(ink,[.032,.006,.032],[x,-.176,z]);
+        for(const [x,,z] of inventory.find(p=>p.id==='cover-screws').geometry.instances){
+          disc(steel,[.052,.105,.052],[x,-.122,z]);disc(ink,[.026,.006,.026],[x,-.176,z]);
         }
         break;
       }
@@ -130,12 +137,19 @@ export function buildPart(part) {
         disc(steel,[w*.6,h,d*.6]); disc('#858891',[w,.012,d],[0,-h*.5,0]);
         box(ink,[w*.65,.002,.006],[0,-h*.5-.006,0]); box(ink,[.006,.002,d*.65],[0,-h*.5-.006,0]);break;
       case 'usb-c-data': case 'usb-c-power': case 'hdmi-port': case 'ethernet-port':
-        box(steel,[w,h,.096],[0,0,.028]); box(ink,[w*.82,h*.77,.006],[0,0,-d/2-.001]);
-        if(part.id === 'ethernet-port') repeats(gold,[.007,.014,.003],row(8,i=>[(i-3.5)*.012,-.018,-d/2-.005]));
-        else box(part.id === 'usb-c-power' ? '#9a989b' : '#827a69',[w*.65,h*.16,.004],[0,0,-d/2-.005]);
+        box(steel,[w,h,.112],[0,0,.056]); box(ink,[w*.82,h*.77,.006],[0,0,-.001]);
+        if(part.id === 'ethernet-port') repeats(gold,[.007,.014,.003],row(8,i=>[(i-3.5)*.012,-.018,-.005]));
+        else box(part.id === 'usb-c-power' ? '#9a989b' : '#827a69',[w*.65,h*.16,.004],[0,0,-.005]);
         break;
       case 'system-board': {
         box('#fff',size,undefined,unit,mapped('pcb',boardSurface));
+        const drive=inventory.find(p=>p.id==='ssd').geometry;
+        const sx=drive.position[0]-position[0], sz=drive.position[2]-position[2];
+        const sy=drive.position[1]-position[1], end=drive.size[2]/2;
+        box(ink,[drive.size[0]+.025,.040,.045],[sx,sy,sz-end]);
+        repeats(gold,[.007,.006,.016],row(15,i=>[sx+(i-7)*.013,sy-.018,sz-end+.022]));
+        disc(gold,[.050,.036,.050],[sx,sy+.026,sz+end*.89]);
+        repeats('#454b50',[.094,.019,.082],row(6,i=>[(i-2.5)*.15,-.025,-.46]));
         repeats('#242726',[.069,.026,.067],row(13,i=>[(i-6)*.076,h/2+.014,.32]));
         repeats('#b6b4a3',[.032,.023,.056],row(22,i=>[(i%11-5)*.085,h/2+.012,.44+Math.floor(i/11)*.082]));
         repeats('#636064',[.034,.015,.028],row(42,i=>[(i%21-10)*.048,h/2+.008,(i<21?-.526:.265)]));
@@ -150,7 +164,13 @@ export function buildPart(part) {
         break;
       }
       case 'baseplate':
-        box('#989ca3',size); for(const x of [-1,1]) for(const z of [-1,1]) disc(gold,[.045,.085,.045],[x*w*.42,.056,z*d*.42]);break;
+        // A structural rim leaves the underside of the actual PCB and SSD socket visible.
+        for(const x of [-1,1]) box('#989ca3',[.060,h,d],[x*(w-.060)/2,0,0]);
+        for(const z of [-1,1]) box('#989ca3',[w-.12,h,.065],[0,0,z*(d-.065)/2]);
+        for(const x of [-1,1]) for(const z of [-1,1]){
+          disc(gold,[.038,.021,.038],[x*w*.46,.017,z*d*.43]);
+          disc(steel,[.043,.054,.043],[x*w*.46,-.024,z*d*.43]);
+        } break;
       case 'ssd': case 'wifi-module':
         box('#375550',size); box('#c1c2b9',[w*.80,.006,d*.43],[0,h/2+.002,-d*.15]);
         repeats('#727976',[w*.54,.002,d*.012],row(5,i=>[-w*.03,h/2+.006,-d*.28+i*d*.045]));
@@ -165,7 +185,7 @@ export function buildPart(part) {
       case 'cooling-assembly':
         box('#aaa29b',[w,.042,d]); box('#af8976',[w*.52,.028,d*.51],[0,-.034,0]);
         for(const x of [-1,1]) box('#c1cbd2',[.15,.027,d*.66],[x*w*.39,-.029,0]);
-        repeats('#858b91',[w,.094,.012],row(28,i=>[0,.067,(i-13.5)*d/31]));break;
+        repeats('#858b91',[w,.048,.012],row(28,i=>[0,.039,(i-13.5)*d/31]));break;
       case 'fans': {
         disc('#26292e',size); disc('#484c52',[w*.9,.008,d*.9],[0,h/2,0]);
         const rotor=new T.Group();rotor.position.y=h/2+.012;unit.add(rotor);rotors.push(rotor);
@@ -180,7 +200,7 @@ export function buildPart(part) {
       case 'processor-package': {
         box('#375762',size);
         repeats('#c8b991',[.014,.004,.009],row(26,i=>[(i%13-6)*.031,h/2+.002,(i<13?-1:1)*d*.43]));
-        const lid=new T.Group();unit.add(lid);dieCaps.push(lid);
+        const lid=new T.Group();lid.name='package-surface';unit.add(lid);
         box('#aaaeb2',[w*.92,.012,d*.82],[0,h/2+.007,0],lid);
         box('#327187',[w*.75,.009,d*.62],[0,h/2+.017,0],lid);
         box('#373c48',[w*.64,.012,d*.51],[0,h/2+.027,0],lid);
@@ -188,6 +208,7 @@ export function buildPart(part) {
           g.fillStyle='#babcbf';g.fillRect(0,0,sw,sh);g.fillStyle='#383d45';g.font='600 25px sans-serif';g.textAlign='center';g.fillText('RYZEN AI MAX+',sw/2,sh*.71);
         }));
         box('#fff',[w*.65,.001,d*.072],[0,h/2+.014,-d*.368],lid,marks);
+        lid.traverse(m=>{if(m.isMesh)capMaterials.add(m.material);});
         break;
       }
       case 'memory-packages':
@@ -200,5 +221,5 @@ export function buildPart(part) {
     }
   }
   root.traverse(obj => { if(obj.isMesh){obj.userData.partId=part.id;obj.castShadow=true;obj.receiveShadow=true;} });
-  return {root, units, materials:[...materials.values()], rotors, dieCaps};
+  return {root, units, materials:[...materials.values()], rotors, capMaterials};
 }

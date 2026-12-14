@@ -11,7 +11,7 @@
 | Specification | [v0.4 revision 3, including the requested architecture increment](SPECIFICATION.md) |
 | Author | GitHub Copilot |
 | Reviewer | @yorkerhodes3 |
-| Last updated | 2026-12-13 |
+| Last updated | 2026-12-14 |
 
 ## 1. Approach
 
@@ -232,6 +232,26 @@ mid-return views of the package, cooling unit and final cover for visual review.
 | --- | --- | --- |
 | T-030, contrast | In Chrome 158, 12 px white inactive stage numerals were **4.29:1**, below 4.5:1. They are now **7.12:1** at both 360 and 390 CSS px; the active numeral remains **6.66:1**. The `--a11y` runner captures the composited scene with only the sampled text paint hidden, then compares ink against background pixels under its text bounds (or the numeral's circular center). Minimum sampled header **4.64:1**, part-label text **5.99:1**, closing cue **15.93:1**. | These are reproducible checks of specific surfaces, not a whole-page WCAG attestation or real phone/screen-reader coverage. The remaining branded Firefox/Safari, mobile and AT review is still open. |
 | T-029, handoff | Verified the installed-browser command and local JSON on the exact **850,366-byte** candidate, SHA-256 `2aea987fda3612a8c283479481dfbbd49c5e7b83de4ae91f9f2613aab80da82c`. Three headed SwiftShader diagnostic runs: **2.527 / 2.045 / 1.909 s**, **8.3 / 8.5 / 8.7 FPS**. No browser bundles were downloaded for this increment. | Software diagnostic only. The maintainer still needs to nominate the integrated-GPU laptop and supply its report, OS/driver and power mode. T-031 still needs unfamiliar participants. |
+
+### 8.3 Continuous hardware and tour endpoints (v0.4.4)
+
+The 2→3 pop was caused by stage thresholds that enabled the PCB and cooler
+at 2.16 and the fans and processor at 2.65. The reverse path disabled those
+same meshes before the parts had seated. Physical parts now keep their identity
+throughout the seven stages. The SSD socket is on the underside of the actual
+board. Jacks withdraw from openings in the shell; a single populated carrier
+lifts clear, turns and lands beside the case. Its mounts follow the inverse
+path during reassembly. The camera and passive context fades follow the same
+continuous teardown level. The package cutaway fades the surface over fixed die
+geometry; it does not depict removing or disassembling silicon.
+
+At 1×, reassembly now takes **10 seconds** (12 seconds / 1.2). Start, loop
+arrival and explicit Stop frame the same two marked faces on the upright,
+fully assembled box. Ordinary inspection still interrupts in place, including
+during a move. Mid-stage mesh transforms and actual composed badge pixels are
+checked in the browser gate; `--stills` also writes `lift-*`, `reseat-*`,
+`tour-parked.jpg` and the phone home view. These checks do not replace the
+outstanding reference-laptop, real-device/AT or newcomer qualification.
 
 ## 9. Risks
 

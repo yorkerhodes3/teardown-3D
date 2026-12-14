@@ -9,6 +9,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {CHROMIUM,CHROMIUM_ARGS,DIST,OUT,playwright} from '../../paths.mjs';
 import {device} from './device-data.mjs';
 import {checkPaintedContrast} from './contrast.browser.mjs';
+import {observeHalo,checkContinuity,checkHomeBadges} from './continuity.browser.mjs';
 
 const file=path.join(DIST,'halo-live.html'), html=await readFile(file);
 const engine=process.argv.find(arg=>arg.startsWith('--engine='))?.slice(9) || 'chromium';
@@ -55,6 +56,7 @@ async function checkBench(browser) {
   const rackInput=new URL(url);
   rackInput.searchParams.set('riskUrl',url+'unused-risk.json');
   rackInput.searchParams.set('risk',Buffer.from(JSON.stringify([{match:'kind:memory',level:'high',reason:'QA fixture'}])).toString('base64url'));
+  await observeHalo(page);
   await page.goto(rackInput.href);
   const frames=()=>page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});
   const stage=i=>page.locator(`#stage-nav button:nth-child(${i+1})`).click();
@@ -74,6 +76,8 @@ async function checkBench(browser) {
   assert.equal(await page.locator('#parts-list [aria-pressed=true]').count(),0);
   assert.equal(await page.evaluate(()=>typeof window.TEARDOWN),'undefined');
   await audit(page,'assembled desktop');
+  await checkContinuity(page,device,stills?dir:null);
+  await checkHomeBadges(page);
   if (auditAccessibility) await checkPaintedContrast(page, 'assembled desktop', benchInk);
   assert.equal(await page.locator('#tour-toggle').textContent(),'Start tour');
   assert.match(await page.locator('#underside-cue').textContent(), /Next: Underside view — cover and SSD.*Max\+ 395/);
@@ -94,6 +98,23 @@ async function checkBench(browser) {
     await beat(`0${s.index}-${s.name.toLowerCase().replaceAll(' ','-')}`);
   }
   const schematic=page.locator('#architecture-dialog'), opener=page.locator('#inside-block');
+  await stage(2);await frames();
+  const underside=await page.evaluate(()=>{
+    const {root,camera}=window.renderedHalo, board=root.getObjectByName('system-board').children[0];
+    const p=board.localToWorld(board.position.clone().set(.20,-.017,.10)).project(camera);
+    const r=document.querySelector('#halo-canvas').getBoundingClientRect();
+    return {x:r.x+(1+p.x)*r.width/2,y:r.y+(1-p.y)*r.height/2};
+  });
+  await page.mouse.click(underside.x,underside.y);await assertStage(3);
+  assert.equal(await heading(),'System board','the stage-2 backside must be the same selectable PCB');
+  await stage(0);
+  const jack=page.locator('#leader-layer button[data-label="usb-c-data"]');
+  await page.getByRole('button',{name:'Rear',exact:true}).click();await frames();
+  assert.ok(await jack.isVisible(),'Rear must expose the installed USB-C data ports');
+  await page.getByRole('button',{name:'Auto',exact:true}).click();await frames();
+  await sel('usb-c-data');await frames();
+  assert.ok(await jack.isVisible(),'Auto must turn to a selected rear port');
+  await stage(6);
   await sel('npu-region');
   const parentURL=page.url();
   await opener.focus();await page.keyboard.press('Enter');
@@ -223,6 +244,8 @@ async function checkBench(browser) {
     await page.locator('#part-picker').selectOption('ssd');assert.equal(await heading(),'M.2 SSD');
     assert.ok((await page.locator('#halo-canvas').boundingBox()).height>=190);
   }
+  await stage(0);await frames();await checkHomeBadges(page);
+  await beat('phone-assembled');
   if(stills){
     const sheet=await context.newPage();await sheet.setViewportSize({width:1100,height:1400});
     for(const name of ['stages','architecture']){
@@ -247,21 +270,26 @@ async function checkBench(browser) {
   assert.deepEqual(sockets,[],'unexpected WebSocket');
   const files=new Set([url,pathToFileURL(file).href]);
   assert.deepEqual(requests.filter(([type,u])=>type!=='document'||!files.has(u.split(/[?#]/)[0])),[],'unexpected subresource or risk request');
+  await context.close();
   const normal=await browser.newContext({viewport:{width:1200,height:720}});
   const tour=await normal.newPage();
+  const tourErrors=[];
+  tour.on('pageerror',e=>tourErrors.push(e.message));
+  tour.on('console',m=>{if(m.type()==='error')tourErrors.push(m.text());});
+  await observeHalo(tour);
   await tour.clock.install({time:new Date('2026-01-01T00:00:00Z')});
   await tour.clock.pauseAt(new Date('2026-01-01T00:00:10Z'));await tour.goto(url);
   await tour.waitForSelector('#tour-toggle[aria-pressed=true]');
   await tour.clock.fastForward(4050);
   assert.match(await tour.locator('#stage-heading').textContent(),/Cover off/);
-  await tour.getByRole('button',{name:'Clear selection'}).dispatchEvent('pointerdown');
-  await tour.getByRole('button',{name:'Clear selection'}).dispatchEvent('click');await tour.clock.fastForward(24999);
+  await tour.keyboard.press('Shift');
+  await tour.locator('#stage-nav button:first-child').dispatchEvent('click');await tour.clock.fastForward(24999);
   assert.equal(await tour.locator('#tour-toggle').textContent(),'Start tour');
   await tour.clock.fastForward(1);assert.equal(await tour.locator('#tour-toggle').textContent(),'Stop tour');
   // No selected part, shared URL, reduced motion or explicit stop to mask the modal guard.
   await tour.locator('#stage-nav button:last-child').dispatchEvent('pointerdown');
   await tour.locator('#stage-nav button:last-child').dispatchEvent('click');
-  await tour.getByRole('button',{name:'Clear selection'}).dispatchEvent('click');
+  assert.equal(await tour.locator('#parts-list [aria-pressed=true]').count(),0);
   await tour.locator('#inside-block').dispatchEvent('click');
   await tour.clock.fastForward(26000);
   assert.equal(await tour.locator('#tour-toggle').textContent(),'Start tour');
@@ -281,8 +309,10 @@ async function checkBench(browser) {
   assert.notEqual(Number(await tour.locator('#level').inputValue()),startLevel,'explode/assemble transport must move continuously');
   await tour.locator('#play-bench').dispatchEvent('click');const paused=await tour.locator('#level').inputValue();
   await tour.clock.fastForward(1200);assert.equal(await tour.locator('#level').inputValue(),paused);
-  await checkTourReturn(tour);
-  await normal.close();await context.close();
+  try { await checkTourReturn(tour); }
+  finally { if(tourErrors.length)console.error('Tour renderer errors:',tourErrors.slice(0,8)); }
+  assert.deepEqual(tourErrors,[]);
+  await normal.close();
 }
 
 // Exercise the actual wrap on the built page using its installed Playwright clock.
@@ -291,9 +321,10 @@ async function checkTourReturn(page) {
   const level = async () => Number(await page.locator('#level').inputValue());
   const projection = () => page.locator('#leader-layer polyline').evaluateAll(lines =>
     lines.filter(line => line.style.display !== 'none').map(line => line.getAttribute('points')).join(';'));
-  async function start(speedIndex = 2, reduced = false) {
+  async function start(speedIndex = 2, reduced = false, at = '0') {
     await page.emulateMedia({reducedMotion: reduced ? 'reduce' : 'no-preference'});
-    await page.goto(url + '?stage=6');
+    await page.goto(url + '?stage=' + at);
+    await clock.runFor(64);
     await page.locator('#speed').evaluate((el, index) => {
       el.value = index;
       el.dispatchEvent(new Event('input', {bubbles:true}));
@@ -301,13 +332,30 @@ async function checkTourReturn(page) {
     await toggle.dispatchEvent('click');
   }
   await start();
-  await clock.fastForward(3999);
+  assert.equal(await level(),0);await checkHomeBadges(page);
+  const home=()=>page.evaluate(()=>Array.from(window.renderedHalo.camera.matrixWorld.elements));
+  const camera = await home();
+  await clock.fastForward(4000);await clock.fastForward(185);await clock.runFor(32);
+  const shellTurn=()=>page.evaluate(()=>window.renderedHalo.root.getObjectByName('housing-frame').rotation.x);
+  const inFlight=await shellTurn();
+  assert.ok(inFlight>0 && inFlight<Math.PI,`test must interrupt a partially turned unit, got ${inFlight}`);
+  await toggle.dispatchEvent('click');await clock.runFor(16);
+  assert.ok(await level()>0 && await level()<1,'Stop must use the rendered pose, not the next stop');
+  assert.ok(Math.abs((await shellTurn())-inFlight)<.2,'Stop must not teleport the in-flight housing');
+  await clock.fastForward(1900);await clock.runFor(64);
+  assert.equal(await level(),0);await checkHomeBadges(page);
+  await toggle.dispatchEvent('click');
+  for(let stage=1; stage<=6; stage++){
+    await clock.fastForward(4000);
+    assert.equal(await level(),stage);
+  }
+  await clock.fastForward(1500);await clock.fastForward(2499);
   assert.equal(await level(), 6); assert.equal(await note.isVisible(), false);
   await clock.fastForward(1);
   assert.ok(await note.isVisible());
   for (let from = 6; from > 0; from--) {
     const before = await projection();
-    await clock.fastForward(600);
+    await clock.fastForward(500);
     await clock.runFor(32); // let the renderer present the transport's intermediate pose
     const mid = await level();
     assert.ok(mid > from-.8 && mid < from-.2, `stage ${from} skipped its closing motion (${mid})`);
@@ -317,19 +365,31 @@ async function checkTourReturn(page) {
     ]);
     if (process.argv.includes('--stills') && [6, 4, 1].includes(from))
       await page.screenshot({path:path.join(OUT,'halo-review',`return-${from}-to-${from-1}.jpg`), type:'jpeg', quality:88});
-    await clock.fastForward(768); await clock.runFor(32);
+    await clock.fastForward(600); await clock.runFor(32);
     assert.equal(await level(), from-1);
-    await clock.fastForward(567);  // 1999 ms into the beat: still seated, no jump ahead
+    // At 1x six beats span exactly 10 s, including their fractional-millisecond boundaries.
+    const beat = Math.round((7-from)*10000/6)-Math.round((6-from)*10000/6);
+    await clock.fastForward(beat-1165);
     assert.equal(await level(), from-1); assert.ok(await note.isVisible());
     await clock.fastForward(1);
   }
   assert.equal(await note.isVisible(), false); assert.equal(await level(), 0);
+  await checkHomeBadges(page);assert.deepEqual(await home(),camera,'natural loop must return to the home camera');
   await clock.fastForward(3999); assert.equal(await level(), 0);
   await clock.fastForward(1); assert.equal(await level(), 1);
 
-  await start(); await clock.fastForward(4000); await clock.fastForward(600);
-  const midway = await level();
+  // An explicit start from a deep link first assembles the actual machine, then
+  // starts the opening sequence at zero, even after a manual camera selection.
+  await page.goto(url+'?stage=6&part=npu-region');await clock.runFor(64);
+  await page.getByRole('button',{name:'Rear',exact:true}).dispatchEvent('click');
+  await page.locator('#isolate-toggle').dispatchEvent('click');
+  await toggle.dispatchEvent('click');await clock.fastForward(500);await clock.runFor(32);
+  assert.ok(await level()>5 && await level()<6);
+  assert.equal(await page.locator('#isolate-toggle').getAttribute('aria-pressed'),'false');
+  assert.equal(await page.locator('#camera-buttons [aria-pressed=true]').textContent(),'Auto');
   await page.keyboard.press('Shift');
+  const midway = await level();
+  assert.ok(midway>5 && midway<6,'ordinary input must hand off a partially rendered closing pose');
   await clock.fastForward(12500);
   assert.equal(await level(), midway, 'ordinary input must cancel both the tween and remaining beats');
   assert.equal(await note.isVisible(), false); assert.equal(await toggle.textContent(), 'Start tour');
@@ -338,18 +398,25 @@ async function checkTourReturn(page) {
   assert.equal(await level(), midway, 'idle resumption must not jump back to an opening pose');
   await clock.fastForward(350); assert.ok(await level() < midway, 'resumed tour must keep closing');
   await toggle.dispatchEvent('click');
-  const stopped = await level(); await clock.fastForward(30000);
-  assert.equal(await level(), stopped); assert.equal(await note.isVisible(), false);
+  assert.equal(await toggle.textContent(),'Start tour');assert.match(await note.textContent(),/Stopping/);
+  for(let i=0;i<8;i++)await clock.fastForward(1667);
+  await clock.runFor(64);assert.equal(await level(),0);assert.equal(await note.isVisible(),false);
+  if(process.argv.includes('--stills'))await page.screenshot({path:path.join(OUT,'halo-review','tour-parked.jpg'),type:'jpeg',quality:90});
+  assert.deepEqual(await home(),camera);await checkHomeBadges(page);
+  await clock.fastForward(30000);assert.equal(await level(),0);assert.equal(await toggle.textContent(),'Start tour');
 
-  await start(4, true); // explicit 2× tour with reduced motion: integer poses, one second per beat
-  await clock.fastForward(1999); assert.equal(await level(), 6);
-  await clock.fastForward(1);
+  await start(4,true,'4');assert.equal(await level(),0); // explicit start is upright even with motion disabled
+  for(let i=1;i<=6;i++){await clock.fastForward(2000);assert.equal(await level(),i);}
+  await clock.fastForward(2000);
   for (let seated = 5; seated >= 0; seated--) {
     assert.equal(await level(), seated);
-    await clock.fastForward(999); assert.equal(await level(), seated);
+    const beat = Math.round((6-seated)*5000/6)-Math.round((5-seated)*5000/6);
+    await clock.fastForward(beat-1); assert.equal(await level(), seated);
     await clock.fastForward(1);
   }
   assert.equal(await note.isVisible(), false); assert.equal(await level(), 0);
+  await clock.fastForward(2000);assert.equal(await level(),1);await toggle.dispatchEvent('click');
+  assert.equal(await level(),0);await clock.runFor(32);await checkHomeBadges(page);
 }
 
 async function checkFallbacks(browser) {

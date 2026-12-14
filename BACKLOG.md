@@ -13,8 +13,8 @@
 
 | Field | Value |
 | --- | --- |
-| Last groomed | 2026-12-13 |
-| Current milestone | M3: v0.4.3 candidate. [Guided reassembly and M3 follow-up](PLAN.md#82-guided-reassembly-and-m3-follow-up-v043); hardware and human gates remain open (T-023). |
+| Last groomed | 2026-12-14 |
+| Current milestone | M3: v0.4.4 candidate. The same populated board now travels in and out of the case; the tour parks upright. Hardware and human gates remain open (T-023). |
 | Concept | [CONCEPT-IDEA.md](CONCEPT-IDEA.md), v0.4 revision 4, approved |
 | Specification | [SPECIFICATION.md](SPECIFICATION.md), v0.4 revision 3; original approval #4 and requested FR-34 to FR-38 addendum |
 | Plan | [PLAN.md](PLAN.md), original approval #5; M2a requested 2026-12-13 |

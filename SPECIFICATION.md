@@ -10,11 +10,11 @@
 | Field | Value |
 | --- | --- |
 | Status | Approved by @yorkerhodes3, 2026-12-12 |
-| Version | v0.4, revision 3: inside the processor blocks; M3 candidate page v0.4.3 |
+| Version | v0.4, revision 3 with tour feedback; M3 candidate page v0.4.4 |
 | Concept doc | [CONCEPT-IDEA.md](CONCEPT-IDEA.md), approved 2026-12-12 |
 | Author | @yorkerhodes3, with Copilot drafting assistance |
 | Reviewer | @yorkerhodes3 |
-| Last updated | 2026-12-13 |
+| Last updated | 2026-12-14 |
 | Backlog | T-024 to T-027 extend US-02, US-04, US-05, US-06 and US-08; no change to the original sign-off |
 
 ---
@@ -144,7 +144,7 @@ There are no accounts and nobody signs in.
 | ID | Requirement | Story | Acceptance criteria |
 | --- | --- | --- | --- |
 | FR-27 | The visitor shall be able to orbit, zoom, choose Front, Rear, Top, Side, or Auto camera views, show or hide labels, and isolate the selected part. Auto frames the current stage and selection automatically. | US-09 | Given a selected part, when Isolate is on, then other parts are hidden or faded and the panel stays open; when Isolate is off, then all parts return; given Auto, when the stage or selection changes, then the camera reframes to show it. |
-| FR-28 | The page shall tour itself by following the tour steps in the device data, which visit every stage, using the same captions, and hand control back on any input. | US-10 | Given a first visit without the reduced-motion preference, when the page loads, then the tour starts; when the visitor clicks, taps, scrolls, or presses a key, then the tour stops at the current view; after 25 seconds without input, it resumes, except while a part panel, Sources, About, or the text view is open; after "Stop tour", it stays off until the page is reloaded; given reduced motion, it neither starts nor resumes by itself. |
+| FR-28 | The guided tour follows the seven data-defined stages, starting and ending at the upright desktop with both AMD marks visible. | US-10 | Explicit Start first restores the assembled Auto view; explicit Stop reassembles and parks there without automatic restart. Ordinary pointer/keyboard takeover stays at the rendered pose, eligible to resume after 25 seconds except while reading a panel, schematic, dialog or text view. A deep link does not auto-start. With reduced motion there is no automatic start or resumption. |
 | FR-29 | The page address shall carry the current stage and selected part without adding browser history entries, and a "Copy link" control shall copy it. | US-11 | Given stage 5 with the memory packages selected, when the copied link is opened elsewhere, then stage 5 opens with that part selected and the tour stopped; given an unknown stage or part in a link, then stage 0 opens with a short notice; given the browser blocks copying, when Copy link is used, then the link is shown selected for manual copying; given several stage changes, when Back is pressed, then the browser returns to the previous page. |
 | FR-30 | A "Fan animation" toggle, off when the page loads, shall spin the two fan rotors and say it is animation only. | US-12 | Given the page has loaded, then the toggle is off; given the toggle is on, when the fans spin, then the label reads "Animation only - not airflow or fan speed". |
 
@@ -190,10 +190,10 @@ Provenance applies to what each stage shows; see section 7.4 for every part.
 
 | # | Stage | What the visitor sees | Provenance |
 | --- | --- | --- | --- |
-| 0 | Assembled | The closed 150 x 150 x 45.4 mm box with its ports: 3 USB-C, 1 USB-C power input, 10 Gb Ethernet, HDMI 2.1b | Size and port types: AMD specification. AMD's user guide places all connectivity at the rear and provides a labeled rear-view diagram (S-07); verify exact placement against that diagram during modeling. |
+| 0 | Assembled | A closed 150 x 150 x 45.4 mm desktop, feet down. The home camera shows its top and front wordmarks. Rear view shows 3 USB-C data, 1 USB-C power input, 10 Gb Ethernet and HDMI 2.1b. | Size and port types: AMD specification. Rear connectivity: S-07. Exterior finish: S-08. Fine spacing and bench poses are illustrative. |
 | 1 | Cover off | Magnetic feet removed, four screws out, metal cover lifted away | From Max+ 395 teardown |
 | 2 | Storage | The 2 TB M.2 SSD in its slot, lifting out | Capacity and type: AMD specification. Position: From Max+ 395 teardown |
-| 3 | Internal unit out | The board and cooling unit lifted out of the case, with the Wi-Fi module and simplified internal cables | From Max+ 395 teardown; cable shapes Illustrative |
+| 3 | Internal unit out | The board visible behind the SSD, its rear jacks, fans and cooler lift as one carrier. The case stays on the desk. The unit clears the rim before turning and moving aside; closing retraces this path before the SSD, cover and feet seat. | Assembly based on Max+ 395 teardown; poses, paths, clearances and cable shapes Illustrative, not service guidance |
 | 4 | Cooling | Two fans and the cooling assembly separated from the board; the CR2032 coin cell | Battery type: AMD specification. Everything else: From Max+ 395 teardown |
 | 5 | Processor and memory | Thermal interface removed; the processor package surrounded by memory packages | Package and memory specifications: AMD specification. Memory package arrangement: From Max+ 395 teardown; count and density for the PRO 495: Unknown |
 | 6 | Inside the processor | Role map: two CPU dies and one I/O die (the central die) with GPU, NPU, and memory controller regions | Die count and the name "I/O die": AMD specification. Arrangement and roles: From Max+ 395 teardown. Region shapes: Illustrative |
@@ -340,7 +340,7 @@ A part's first stage, used by FR-13, is the lowest stage whose `revealIds` inclu
 | stage | Stage index | yes | |
 | partId | Part id | no | part to select |
 | seconds | number | yes | time on this step |
-| returnSeconds | number | final step only | Guided reassembly time at 1×, separate from the final reading pause. The Halo returns through the existing stage poses over 12 seconds. |
+| returnSeconds | number | final step only | Guided reassembly time at 1×, separate from the final reading pause. The Halo returns through the existing stage poses over 10 seconds. |
 
 **Relationships:** a Device has many Parts, Stages, Facts, Connections, Sources, and
 TourSteps. A Part may belong to a parent Part. The Device, Parts, and Connections list the
@@ -467,7 +467,8 @@ A row naming several parts defines one connection per part.
 - **Color:** selection, highlights, labels, and notices use the page accent, never red,
   which stays reserved for risk across the codebase. Nothing relies on color alone.
 - **Duplicates:** duplicate ids fail validation (FR-32).
-- **Tour loop (FR-28):** Keep all seven opening stops and their four-second reading times at 1×. After the stage-six pause, reassemble one stage at a time (6 → 5 → 4 → 3 → 2 → 1 → 0). At 1× each two-second beat has 1.2 seconds of movement and 0.8 seconds seated. The assembled reading pause then starts the next loop. Speed scales the beats, and individual motions stay within FR-09. With reduced motion an explicitly started tour shows the seated poses without tweening. Stop or other input cancels the remaining closing movement immediately; the manual Assemble/Explode control is independent.
+- **Tour loop (FR-28):** Keep all seven opening stops and their four-second reading times at 1×. After the stage-six pause, return through 5 → 4 → 3 → 2 → 1 → 0 in ten seconds (12 / 1.2). Each beat at 1× has one second of motion and about two-thirds of a second seated. Start's opening stop, loop arrival and explicit Stop all show the fully assembled, feet-down desktop from the same front/top Auto camera. An explicit Stop partway through starts from the rendered pose, not the next stage target; during an existing return it changes only what happens on arrival. Reduced motion parks directly on explicit Start/Stop and uses discrete poses on a guided loop. The speed slider and independent manual controls remain available.
+- **Visibility (FR-07):** `firstStage` is when a part becomes individually inspectable, not when it starts to exist. The housing, cover, cooler and populated board occlude already-mounted parts. Only the illustrative cutaway through the package surface and focus treatment change opacity; die roles do not explode off the substrate.
 
 ## 9. Non-functional requirements
 
