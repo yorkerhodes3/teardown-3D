@@ -299,7 +299,8 @@ export function startHalo() {
     const cue = device.undersideCue;
     const title = make('strong', '', `${cue.title}. `);
     if (stage === 0) title.prepend(make('span', 'outbound-only', 'Next: '));
-    container.replaceChildren(title, document.createTextNode(cue.description));
+    if(container.id==='underside-cue') container.replaceChildren(title,make('span','outbound-only',cue.description),make('span','return-only',cue.returnDescription));
+    else container.replaceChildren(title,document.createTextNode(`${cue.description} On return: ${cue.returnDescription}`));
     appendSourceLinks(container, cue.sourceIds);
   }
 
@@ -578,10 +579,17 @@ export function startHalo() {
       message.append(field);field.focus();field.select();
     }
   };
-  transport=createTransport({steps:device.tourSteps,getLevel:()=>level,move:setStage,inspect:selectPart,motion,
+  transport=createTransport({steps:device.tourSteps,getLevel:()=>level,getPose:()=>scene.displayedLevel(),
+    move:setStage,inspect:selectPart,homeCamera:()=>camera('Auto'),motion,
     blocked:()=>!scene || textMode || !!selectedPart || sourcesDialog.open || aboutDialog.open || architectureDialog.open || document.hidden,
-    changed(mode, reassembling=false){
-      byId('return-note').hidden=!reassembling;
+    changed(mode, returning){
+      const note=byId('return-note');
+      note.hidden=!returning;
+      if(returning){
+        const label=returning==='stop'?'Stopping · Closing to the upright box'
+          : returning==='start'?'Returning to the upright box to start the tour':'Tour · Reassembling the desktop';
+        if(note.textContent!==label)note.textContent=label;
+      }
       byId('tour-toggle').textContent=mode==='tour'?'Stop tour':'Start tour';
       byId('tour-toggle').setAttribute('aria-pressed',String(mode==='tour'));
       byId('play-bench').textContent=mode==='play'?'Pause':level>=6?'Assemble':'Explode';
@@ -596,7 +604,7 @@ export function startHalo() {
       transport.input();
     },{capture:true,passive:true});
   motion.addEventListener('change',()=>{transport.input();setStage(level,true);});
-  document.addEventListener('visibilitychange',()=>transport.input());
+  document.addEventListener('visibilitychange',()=>transport.visibility(document.hidden));
   document.addEventListener('keydown', (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if(!scene || textMode || sourcesDialog.open || aboutDialog.open || architectureDialog.open)return;

@@ -1,53 +1,73 @@
-import {keyed, smooth} from '../kit/util.js';
+import {keyed, prog, smooth} from '../kit/util.js';
 
 const zero = [0, 0, 0];
 const path = (keys, level) => keyed(keys, level, smooth);
-export const isShellPart = (p) => p.firstStage < 2;
+const housing = new Set(['enclosure', 'metal-cover', 'cover-screws', 'feet', 'ssd']);
+export const isShellPart = part => housing.has(part.id);
+export const isRearPort = part => part.firstStage === 0 && part.id !== 'enclosure';
+const between = (level, start, end) => prog(level, start, end, smooth);
 
 // Offsets are bench poses, not measured locations or a disassembly sequence. The
 // exterior turns as a unit; soldered parts never leave the board or their package.
 export function shellPose(level) {
-  const turn = smooth(level / 0.65);
-  const [x, y, z] = path([[0, zero], [2, zero], [3, [-1.34, 0, -0.68]]], level);
-  return {x, y: y + 0.64 * Math.sin(turn * Math.PI) - 0.04 * turn, z, turn: turn * Math.PI};
+  const turn = smooth(level / .55);
+  return {x: 0, y: .64 * Math.sin(turn * Math.PI) - .04 * turn, z: 0, turn: turn * Math.PI};
 }
 
-const board = [[0, zero], [2, [0, .08, 0]], [3, [.12, .32, .12]], [4, [.12, .17, .12]], [5, [0, .13, 0]]];
-const cooling = [[0, zero], [3, [.12, .32, .12]], [4, [-.62, .68, -.42]], [5, [-1.24, .27, -.10]]];
-const cover = [[0, zero], [.48, zero], [1, [-.83, -.65, .42]], [2, [-1.29, -.48, .62]]];
-const fastener = [[0, zero], [.35, zero], [1, [-.83, -.98, .42]], [2, [-1.29, -.68, .62]]];
-const feet = [[0, zero], [.32, zero], [1, [-.83, -1.14, .42]], [2, [-1.29, -.84, .62]]];
-const ssd = [[0, zero], [1, zero], [2, [.32, .38, .20]], [3, [1.01, .05, .65]]];
-const foil = [[0, zero], [4, [.12, .17, .12]], [5, [-.78, .43, .22]]];
-const plate = [[0, zero], [2, zero], [3, [.04, .29, .02]], [4, [-.10, .05, -.13]]];
+// Local coordinates are the installed unit. Withdraw the jacks, lift clear of
+// the rim, then carry and turn the *whole* unit. Closing samples the same path.
+export function carrierPose(level) {
+  const seat = shellPose(level);
+  const unplug = between(level, 2, 2.12), lift = between(level, 2.12, 2.40);
+  const across = between(level, 2.40, 2.86), roll = between(level, 2.49, 2.88);
+  const land = between(level, 2.86, 3);
+  return {x: 1.65 * across, y: seat.y + .56 * lift + .60 * Math.sin(Math.PI * roll) - .627 * land,
+    z: -.084 * unplug + .20 * across, turn: seat.turn * (1 - roll)};
+}
+
+const cover = [[.67, zero], [.81, [0,-.35,0]], [1, [-1.06,-.55,.44]], [2, [-1.42,-.19,.56]]];
+const fastener = [[.60, zero], [.74, [0,-.61,0]], [1, [-1.06,-.83,.44]], [2, [-1.42,-.40,.56]]];
+const feet = [[.55, zero], [.67, [0,-.78,0]], [1, [-1.06,-1.03,.44]], [2, [-1.42,-.56,.56]]];
+const ssd = [[1, zero], [1.20, [0,-.024,.115]], [1.48, [0,-.34,.115]],
+  [1.83, [-.47,-.34,-1.23]], [2, [-.47,.30,-1.23]]];
+const cooling = [[3, zero], [3.36,[0,.36,0]], [4,[-.42,.66,-.41]], [5,[-1.02,.16,-.56]]];
+const foil = [[4, zero], [4.38,[0,.21,0]], [5,[-.70,.12,.17]]];
 
 export function partOffset(part, level) {
   const {id} = part;
   if (id === 'metal-cover') return path(cover, level);
   if (id === 'feet') return path(feet, level);
   if (id === 'cover-screws') return path(fastener, level);
-  if (isShellPart(part)) return zero;
   if (id === 'ssd') return path(ssd, level);
-  if (id === 'baseplate') return path(plate, level);
-  if (id === 'thermal-interface') return path(foil, level);
-  if (id === 'cooling-assembly' || id === 'fans') {
-    const [x, y, z] = path(cooling, level);
-    return [x, y + (id === 'fans' ? smooth(level - 3) * .19 : 0), z];
-  }
-  return path(board, level);
+  if (isShellPart(part) || id === 'baseplate') return zero;
+  const boardLift = .20 * between(level, 3, 4) + .09 * between(level, 4, 5);
+  const [x,y,z] = id === 'thermal-interface' ? path(foil, level)
+    : id === 'cooling-assembly' || id === 'fans' ? path(cooling, level) : zero;
+  const fanLift = id === 'fans' ? .16 * between(level,3.35,4) - .10 * between(level,4,5) : 0;
+  return [x, y + boardLift + fanLift, z];
+}
+
+// Only the package *surface* dissolves for the illustrative role map. No
+// silicon leaves its substrate, and the surface is opaque again before seating.
+export const capOpacity = level => 1 - between(level,5.08,5.90);
+export function contextOpacity(part, level) {
+  if (isShellPart(part)) return 1 - .65 * between(level,2.77,3.19);
+  if (part.id === 'baseplate') return 1 - .55 * between(level,4.35,5);
+  if (part.id === 'cooling-assembly' || part.id === 'fans') return 1 - .38 * between(level,4.4,5);
+  return 1;
 }
 
 // [target x, y, z, distance, azimuth from +Z, elevation], relative to the work surface.
-const cameras = [
-  [0, .01, 0, 3.45, 2.65, .47],
-  [-.33, .53, -.09, 5.55, .51, .56],
-  [-.26, .35, -.03, 5.15, .59, .66],
-  [-.15, .36, .02, 4.88, .51, .68],
-  [-.17, .50, -.02, 4.75, .46, .74],
-  [-.27, .23, -.02, 3.48, .36, .94],
-  [0, .22, 0, 1.18, .16, 1.17],
+const cameraKeys = [
+  [0, [0, .01, 0, 3.52, .48, .53]],
+  [1, [-.33, .53, -.09, 5.55, .51, .56]],
+  [2, [-.28, .17, .14, 5.05, .45, .68]],
+  [2.57, [.53, .61, .03, 5.38, .47, .61]],
+  [3, [1.00, .11, .04, 5.02, .45, .66]],
+  [4, [1.44, .43, -.02, 4.50, .46, .74]],
+  [5, [1.39, .13, .09, 3.35, .36, .94]],
+  [6, [1.65, .14, .116, 1.18, .16, 1.17]],
 ];
-const cameraKeys = cameras.map((v, i) => [i, v]);
 export const benchCamera = (level) => path(cameraKeys, level);
 
 export function readBenchLink(url, device) {

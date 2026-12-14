@@ -220,7 +220,8 @@ export function validateDevice(device, {asOf, warn = console.warn} = {}) {
     for (const sourceId of connection.sourceIds || []) referencedSources.add(sourceId);
   }
 
-  if (!device.undersideCue?.title || !device.undersideCue.description) fail(device.id, 'undersideCue', 'requires a pre-turn explanation');
+  if (!device.undersideCue?.title || !device.undersideCue.description || !device.undersideCue.returnDescription)
+    fail(device.id, 'undersideCue', 'requires opening and closing orientation explanations');
   useSources({id: 'undersideCue', ...device.undersideCue});
   validateArchitecture(device, partIds, connectionIds, useSources, useFacts, checkScope);
   const factById = new Map(device.facts.map(fact => [fact.id, fact]));

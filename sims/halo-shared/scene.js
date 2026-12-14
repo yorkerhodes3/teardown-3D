@@ -4,7 +4,7 @@ import {smooth, lerp} from '../kit/util.js';
 import {warmUp} from '../kit/warm.js';
 import {device} from './device-data.mjs';
 import {buildPart} from './hardware.js';
-import {benchCamera, isShellPart, partOffset, shellPose} from './bench.mjs';
+import {benchCamera, capOpacity, carrierPose, contextOpacity, isRearPort, isShellPart, partOffset, shellPose} from './bench.mjs';
 
 const presets = {Front:[0,.13], Rear:[Math.PI,.13], Side:[Math.PI/2,.13], Top:[0,Math.PI/2-.001]};
 const compactNames = {'usb-c-data':'USB-C data', 'usb-c-power':'USB-C power', 'ethernet-port':'Ethernet', 'hdmi-port':'HDMI',
@@ -71,14 +71,15 @@ export function createHaloScene(canvas, layer, onPick) {
   const rim=new T.DirectionalLight('#e2e8ff',1.1);rim.position.set(3,2,-3);scene.add(rim);
   const desk=new T.Mesh(new T.PlaneGeometry(30,30),new T.ShadowMaterial({opacity:.18,color:'#514d55'}));
   desk.rotation.x=-Math.PI/2;desk.position.y=-.277;desk.receiveShadow=true;scene.add(desk);
-  const shell=new T.Group();scene.add(shell);
+  const shell=new T.Group(), carrier=new T.Group();
+  shell.name='housing-frame';carrier.name='carrier-frame';
+  scene.add(shell,carrier);
   const parts=new Map(), hitMeshes=[];
   for(const part of device.parts){
-    const built=buildPart(part);
-    const port=part.firstStage===0 && part.id!=='enclosure';
-    (isShellPart(part) && !port?shell:scene).add(built.root);
+    const built=buildPart(part,device.parts);
+    (isShellPart(part)?shell:carrier).add(built.root);
     built.root.traverse(m=>{if(m.isMesh)hitMeshes.push(m);});
-    parts.set(part.id,{part,port,...built});
+    parts.set(part.id,{part,...built});
   }
   const guides=[];
   function guide(stage,from,to,offset=[0,0,0]){
@@ -87,7 +88,11 @@ export function createHaloScene(canvas, layer, onPick) {
     line.frustumCulled=false;scene.add(line);guides.push({stage,from,to,offset,line});
   }
   parts.get('cover-screws').units.forEach((unit,i)=>guide(1,unit,parts.get('enclosure').root,parts.get('cover-screws').part.geometry.instances[i]));
-  guide(2,parts.get('ssd').units[0],parts.get('enclosure').root,[.08,-.14,-.02]);
+  const drive=parts.get('ssd'), board=parts.get('system-board');
+  const socket=drive.part.geometry.position.map((v,i)=>v-board.part.geometry.position[i]);
+  socket[2]-=drive.part.geometry.size[2]/2;
+  guide(2,drive.units[0],board.units[0],socket);
+  guide(3,parts.get('baseplate').units[0],shell,parts.get('baseplate').part.geometry.position);
   guide(4,parts.get('cooling-assembly').units[0],parts.get('processor-package').units[0]);
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const controls=new OrbitControls(camera,canvas);
@@ -115,15 +120,17 @@ export function createHaloScene(canvas, layer, onPick) {
     const [x,y,z,base,az,el]=benchCamera(level);
     aim.set(x,y,z);
     let distance=base;
-    if(w<500 && Math.round(level)===5)aim.set(0,.19,0);
+    if(w<500 && level>4 && level<6)aim.x=lerp(x,carrier.position.x,smooth(1-Math.abs(level-5)));
     const item=parts.get(selected);
-    if(item && item.root.visible){
+    const focus=item && (isolate?1:smooth((level-item.part.firstStage+.38)/.38));
+    if(item && item.root.visible && focus){
       item.units[0].getWorldPosition(point);
-      aim.lerp(point,isolate ? .98 : .40);
+      aim.lerp(point,focus*(isolate ? .98 : .40));
       if(isolate) distance=Math.max(.56,Math.min(base,Math.max(...item.part.geometry.size)*2.9));
-      else if(view==='Auto' && w>=500) distance*=.96;
+      else if(view==='Auto' && w>=500) distance*=lerp(1,.96,focus);
     }
-    let [a,e]=presets[view] || [az,el];
+    const autoAz=item && isRearPort(item.part) ? lerp(az,Math.PI,smooth(1-level)) : az;
+    let [a,e]=presets[view] || [autoAz,el];
     distance*=Math.max(1,1.38/camera.aspect);
     if(flight){
       const k=smooth((t-flight.t)/380);
@@ -135,31 +142,27 @@ export function createHaloScene(canvas, layer, onPick) {
     controls.target.copy(aim); controls.update();
   }
   function pose() {
-    const bp=shellPose(level);
-    shell.position.set(bp.x,bp.y,bp.z);shell.rotation.x=bp.turn;
+    const housing=shellPose(level), unit=carrierPose(level);
+    shell.position.set(housing.x,housing.y,housing.z);shell.rotation.x=housing.turn;
+    carrier.position.set(unit.x,unit.y,unit.z);carrier.rotation.x=unit.turn;
     for(const [id,item] of parts){
-      const {part,root,materials,dieCaps}=item;
-      const exterior=isShellPart(part);
-      const onBoard=level>2.65 && ['processor-package','memory-packages','cooling-assembly','fans'].includes(id);
-      const show=exterior || onBoard || level>part.firstStage-.84;
-      root.visible=show && (!isolate || id===selected);
+      const {part,root,materials,capMaterials}=item;
+      // firstStage gates inspection, not existence. The opaque case, cover,
+      // board, cooler and package surface occlude the seated parts naturally.
+      root.visible=!isolate || id===selected;
       if(!root.visible)continue;
       root.position.set(...partOffset(part,level));
-      if(item.port){
-        const attach=smooth(level-2), [bx,by,bz]=partOffset(parts.get('system-board').part,level);
-        root.rotation.x=bp.turn;root.position.set(lerp(bp.x,bx,attach),lerp(bp.y,by,attach),lerp(bp.z,bz-.15,attach));
-      }
-      if(part.id==='ssd')root.rotation.z=.13*smooth(level-1);
-      if(part.id==='metal-cover')root.rotation.z=-.12*smooth(level-.4);
-      const pale=(level>=3 && exterior && !item.port || level>=4.8 && ['ssd','baseplate','cooling-assembly','fans'].includes(id)) && id!==selected && !isolate;
+      if(id==='metal-cover')root.rotation.z=-.12*smooth((level-.81)/.19);
+      const context=id===selected || isolate ? 1 : contextOpacity(part,level);
+      item.pale=context<.65;
       for(const m of materials){
-        if(m.transparent!==pale){m.transparent=pale;m.depthWrite=!pale;m.needsUpdate=true;}
-        m.opacity=pale ? (id==='cooling-assembly' || id==='fans' ? .5 : .12) : 1;
+        const opacity=capMaterials.has(m)?context*capOpacity(level):context;
+        const translucent=opacity<1;
+        if(m.transparent!==translucent){m.transparent=translucent;m.depthWrite=!translucent;m.needsUpdate=true;}
+        m.opacity=opacity;m.visible=opacity>0;
         m.emissive.setHex(id===selected?0x08746b:0);
         m.emissiveIntensity=.33;
       }
-      if(item.pale!==pale){root.traverse(o=>{if(o.isMesh)o.castShadow=!pale;});item.pale=pale;}
-      for(const cap of dieCaps)cap.visible=level<5.30;
     }
     scene.updateMatrixWorld(true);
     for(const {stage,from,to,offset,line} of guides){
@@ -174,8 +177,10 @@ export function createHaloScene(canvas, layer, onPick) {
   function projectLabels(){
     const stage=Math.round(level);
     let ids=device.parts.filter(p=>p.firstStage===stage).map(p=>p.id);
-    if(stage===2)ids.push('metal-cover');
-    if(stage===3)ids.push('cooling-assembly');
+    if(level>2 && level<3){
+      ids=level<2.72 ? ['system-board','baseplate','ssd','enclosure']
+        : ['system-board','cooling-assembly','fans','enclosure'];
+    }else if(stage===2)ids.push('metal-cover');
     if(stage===4)ids.push('cooling-assembly');
     if(stage===5)ids=['processor-package','memory-packages','thermal-interface','system-board','cooling-assembly'];
     if(selected)ids=[selected,...ids.filter(id=>id!==selected)];
@@ -185,10 +190,11 @@ export function createHaloScene(canvas, layer, onPick) {
       const item=parts.get(id);
       if(!item?.root.visible)continue;
       if(stage===0 && id!=='enclosure' && camera.position.z>-.2)continue;
-      if(id==='system-board')item.units[0].localToWorld(point.set(.545,.025,-.46));
+      if(id==='system-board')item.units[0].localToWorld(point.set(.545,carrier.matrixWorld.elements[5]<0?-.017:.025,-.46));
+      else if(id==='baseplate')item.units[0].localToWorld(point.set(item.part.geometry.size[0]/2-.03,0,0));
       else if(id==='io-die')item.units[0].localToWorld(point.set(-.088,.009,.12));
+      else if(id==='enclosure')item.units[0].localToWorld(point.set(-.53,.19,camera.position.z*Math.cos(shell.rotation.x)<0 ? -.63 : .63));
       else item.units[0].getWorldPosition(point);
-      if(id==='enclosure')point.y+=.16;
       point.project(camera);
       if(Math.abs(point.x)>.97 || Math.abs(point.y)>.96 || Math.abs(point.z)>1)continue;
       points.push({id,x:(point.x+1)*w/2,y:(1-point.y)*h/2});
@@ -198,6 +204,10 @@ export function createHaloScene(canvas, layer, onPick) {
   function frame(t){
     raf=0;
     if(!running || document.hidden || !w || !h)return;
+    // Resizing a WebGL drawing buffer clears it. Do it in the frame that
+    // paints it, not in ResizeObserver after the tour's last render.
+    const ratio=renderer.getPixelRatio();
+    if(canvas.width!==Math.floor(w*ratio) || canvas.height!==Math.floor(h*ratio))renderer.setSize(w,h,false);
     const k=duration?Math.min(1,(t-since)/duration):1;
     if(dirty || level!==target || flight) {
       const next=lerp(from,target,smooth(k));
@@ -209,7 +219,7 @@ export function createHaloScene(canvas, layer, onPick) {
       projectLabels(); dirty=false;
       if(k===1 && !flight)needsFrame=false;
     }
-    const item=parts.get('fans'), spinning=fans && item.root.visible;
+    const item=parts.get('fans'), spinning=fans && item.root.visible && (level>2.4 || isolate);
     if(spinning){
       for(const rotor of item.rotors)rotor.rotation.y+=Math.min(.06,(t-previous)/1000)*5;
       renderer.shadowMap.needsUpdate=true;
@@ -220,7 +230,7 @@ export function createHaloScene(canvas, layer, onPick) {
   }
   function resize(){
     w=canvas.clientWidth;h=canvas.clientHeight;if(!w||!h)return;
-    renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();needsFrame=!orbit;invalidate();
+    camera.aspect=w/h;camera.updateProjectionMatrix();needsFrame=!orbit;invalidate();
   }
   const observer=new ResizeObserver(resize);observer.observe(canvas);
   let tap=null, pointers=new Set();
@@ -235,25 +245,39 @@ export function createHaloScene(canvas, layer, onPick) {
     tap=null;
     const b=canvas.getBoundingClientRect();
     ray.setFromCamera(new T.Vector2((e.clientX-b.left)/w*2-1,1-(e.clientY-b.top)/h*2),camera);
-    const hits=ray.intersectObjects(hitMeshes,false).filter(({object})=>{
+    const hits=ray.intersectObjects(hitMeshes,false).filter(({object,face})=>{
+      const mat=Array.isArray(object.material)?object.material[face.materialIndex]:object.material;
+      if(!mat.visible || mat.opacity<.05)return false;
       for(let node=object;node;node=node.parent)if(!node.visible)return false;
       return true;
     });
     const hit=hits.find(({object})=>!parts.get(object.userData.partId).pale) || hits[0];
     const id=hit?.object.userData.partId;
     const part=parts.get(id)?.part;
-    const carrier=part?.parentId || (Math.round(level)<3?'enclosure':id==='fans'?'cooling-assembly':'system-board');
-    onPick(part && part.firstStage>Math.round(level)?carrier:id || null);
+    const currentStage=Math.round(level);
+    let inspected=part;
+    // At the storage stage the board backside is already exposed. Picking it
+    // advances to its inspection stage; don't relabel that surface as the case.
+    while(inspected && inspected.firstStage>currentStage){
+      if(inspected.parentId){inspected=parts.get(inspected.parentId).part;continue;}
+      const owner=currentStage<1?'enclosure':inspected.id==='fans'?'cooling-assembly':'system-board';
+      inspected=parts.get(owner).part;break;
+    }
+    onPick(inspected?.id || null);
   });
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)invalidate();});
   resize();
   // Compile with all parts present, including the later-stage materials.
   warmUp(renderer,camera,[{scene}]).then(invalidate, error=>console.warn('Halo shader warm-up:',error));
   return {
+    displayedLevel:()=>level,
     setLevel(value, instant=false, speed=1){
-      if(value===target && !instant)return;
-      from=level;target=value;since=performance.now();duration=instant || motion.matches?0:Math.min(1300,620/speed);
-      reframe(!instant && orbit);
+      if(value===target && (!instant || value===level))return;
+      const extracting=Math.min(level,value)<3 && Math.max(level,value)>2;
+      from=level;target=value;since=performance.now();
+      duration=instant || motion.matches?0:Math.min(1500,(extracting?1400:620)/speed);
+      if(orbit)reframe(!instant);
+      else {needsFrame=true;invalidate();}
     },
     select(id,isolated){const change=id!==selected || isolate!==isolated;selected=id;isolate=isolated;if(change){poseDirty=true;reframe(true);}},
     camera(name){view=name;reframe(true);},
