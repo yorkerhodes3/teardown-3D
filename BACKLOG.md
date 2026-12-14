@@ -124,6 +124,7 @@ T-070 to T-074 will block on device access if no suitable hardware is available.
 | T-015 | Rechecked the PRO 495 system and CPU specs, announcement, retail listing and 395 teardown. PRO 495 package count/density remain **Unknown**; the dated finding is visible in both views and spec §7.4. | OQ-03, FR-19 | 2026-12-13 | [#10](https://github.com/yorkerhodes3/teardown-3D/pull/10) |
 | T-028 | Completed the runnable M3 checks: source-age and provenance gates, real fallbacks, keyboard and accessibility audit, privacy, browser runs, byte budget and software-renderer diagnostic. Evidence and limits in PLAN §8.1. | T-023, FR-18–FR-20, FR-23–FR-26, FR-32, FR-38 | 2026-12-13 | [#10](https://github.com/yorkerhodes3/teardown-3D/pull/10) |
 | T-032 | Replaced the abrupt tour wrap with a 12-second, interruptible guided reassembly at 1×. Verified reverse poses and reduced motion. Also advanced (but did not close) T-029/T-030 with the hash-bound local report and phone numeral contrast fix. | FR-09, FR-28, M3 | 2026-12-13 | [#11](https://github.com/yorkerhodes3/teardown-3D/pull/11) |
+| T-033 | Removed stage-threshold hardware popping in both directions. The seated board, jacks and cooler move together; Start/Stop use the same upright dual-mark view, and the full guided close takes 10 seconds at 1×. | FR-07, FR-09, FR-27, FR-28 | 2026-12-14 | [#12](https://github.com/yorkerhodes3/teardown-3D/pull/12) |
 
 ---
 
